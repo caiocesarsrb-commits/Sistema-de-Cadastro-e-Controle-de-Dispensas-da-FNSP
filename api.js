@@ -1,0 +1,57 @@
+// Chamadas centralizadas ao backend (Apps Script).
+(function () {
+  'use strict';
+  const guardado = {
+    ler: k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    gravar: (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} }
+  };
+
+  const sessao = {
+    get token() { return guardado.ler('fnsp_token'); }, set token(v) { guardado.gravar('fnsp_token', v); },
+    get missao() { return guardado.ler('fnsp_missao'); }, set missao(v) { guardado.gravar('fnsp_missao', v); },
+    limpar() { this.token = ''; this.missao = ''; }
+  };
+
+  function novoIdEnvio() {
+    return crypto.randomUUID().replace(/-/g, '');
+  }
+
+  class ErroApi extends Error {
+    constructor(mensagem, codigo) { super(mensagem); this.codigo = codigo; }
+  }
+
+  /** chamar('rota', dados, {escrita:true, idEnvio}) → dados da resposta; lança ErroApi. */
+  async function chamar(rota, dados, opcoes) {
+    opcoes = opcoes || {};
+    const url = (window.FNSP_CONFIG || {}).API_URL;
+    if (!url) throw new ErroApi('Configure a URL do backend em js/config.js.', 'CONFIG');
+    const corpo = { rota, token: sessao.token, missao: sessao.missao, dados: dados || {} };
+    if (opcoes.escrita) corpo.idEnvio = opcoes.idEnvio || novoIdEnvio();
+
+    const controle = new AbortController();
+    const prazo = setTimeout(() => controle.abort(), 120000);
+    let r;
+    try {
+      // text/plain evita a requisição de pré-verificação (CORS), que o Apps Script não atende.
+      const resp = await fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(corpo), redirect: 'follow', signal: controle.signal
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      r = await resp.json();
+    } catch (e) {
+      throw new ErroApi('Não foi possível falar com o servidor. Verifique a conexão e a publicação do Web App.', 'REDE');
+    } finally {
+      clearTimeout(prazo);
+    }
+    if (!r || typeof r.sucesso !== 'boolean') throw new ErroApi('Resposta inválida do servidor.', 'RESPOSTA');
+    if (!r.sucesso) {
+      if (r.codigo === 'SESSAO_INVALIDA' && rota !== 'auth.login') { sessao.limpar(); location.href = 'login.html?expirou=1'; }
+      if (r.codigo === 'TROCAR_SENHA') location.href = 'login.html?trocar=1';
+      throw new ErroApi(r.mensagem || 'Falha na operação.', r.codigo);
+    }
+    return r.dados || {};
+  }
+
+  window.API = { chamar, sessao, novoIdEnvio };
+})();
