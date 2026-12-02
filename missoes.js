@@ -41,6 +41,9 @@
   }
 
   async function secaoAtual() {
+    const podeAud = ctx.pode('auditoria.ver');
+    const pH = podeAud ? API.chamar('missoes.historico', { acao: '', limite: 100 }) : null;
+    if (pH) pH.catch(() => {});
     const r = await API.chamar('missoes.obter');
     const pct = el('input', { type: 'number', step: '0.01', min: 0.01, max: 100, value: r.parametros.percentualLimiteGeral });
     const salvar = el('button', {}, 'Salvar percentual');
@@ -56,15 +59,15 @@
       const acao = el('input', { placeholder: 'Ex.: EFETIVO_EDITADO' });
       const lista = el('div', {});
       const buscar = el('button', { class: 'secundario' }, 'Filtrar histórico');
-      const carregar = async () => {
-        const h = await API.chamar('missoes.historico', { acao: acao.value, limite: 100 });
+      const carregar = async pre => {
+        const h = await (pre || API.chamar('missoes.historico', { acao: acao.value, limite: 100 }));
         lista.replaceChildren(el('p', {}, h.total + ' registro(s); mostrando os mais recentes.'),
           tabela(['Data/hora', 'CIM', 'Ação', 'Entidade', 'Detalhe', 'Resultado'],
             h.registros.map(x => [x.dataHora, x.cimUsuario, x.acao, x.entidade + ' ' + x.idEntidade, x.detalhe, x.resultado])));
       };
       buscar.addEventListener('click', () => executar(carregar, buscar));
       $('#historico').replaceChildren(el('h2', {}, 'Histórico (auditoria)'), el('div', { class: 'grade' }, campo('Ação', acao), buscar), lista);
-      await carregar();
+      await carregar(pH);
     }
   }
 

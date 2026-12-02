@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { $, el, ROTULOS, CAMPOS, DATAS, exibir, avisar, executar, modal, iniciarPagina } = APP;
+  const { $, el, ROTULOS, CAMPOS, DATAS, exibir, avisar, executar, modal, iniciarPagina, carregarScript } = APP;
   const FILTROS = ['SITUACAO', 'CARGO', 'ORGAO', 'UF', 'BATALHÃO', 'COMPANHIA', 'PELOTAO_1', 'PELOTAO_2', 'EQUIPE', 'CIDADE'];
   const SENSIVEIS = ['CPF', 'TELEFONE', 'CNH'];
   let ctx, filtrosAplicados = {}, pagina = 1;
@@ -103,6 +103,7 @@
   function exportar(formato, todos, botao) {
     executar(async () => {
       const r = await API.chamar('efetivo.exportar', { formato, todos, filtros: filtrosAplicados });
+      if (formato === 'XLSX') await carregarScript('exceljs_min.js');
       await PLANILHA.exportar(r, formato);
       avisar(r.linhas.length + ' registro(s) exportado(s).' + (r.dadosMascarados ? ' CPF, telefone e CNH saíram mascarados.' : ''));
     }, botao);

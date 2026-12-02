@@ -62,7 +62,8 @@
   }
 
   async function carregar() {
-    const [rg, tp] = await Promise.all([API.chamar('regras.listar'), API.chamar('tipos.listar')]);
+    const [rg, tp, op] = await Promise.all([API.chamar('regras.listar'), API.chamar('tipos.listar'),
+      ctx.pode('auditoria.ver') ? API.chamar('operacoes.listar', { limite: 50 }) : null]);
     const edita = ctx.ativa && ctx.pode('config.editar');
     const nodes = [
       formParametros(rg.parametros),
@@ -75,7 +76,6 @@
           r.perfilAutorizador, (dataBR(r.vigenciaInicial) || '—') + ' a ' + (dataBR(r.vigenciaFinal) || '—'), sn(r.ativo),
           edita && el('button', { class: 'secundario', onclick: () => editarRegra(r) }, 'Editar')]))];
     if (ctx.pode('auditoria.ver')) {
-      const op = await API.chamar('operacoes.listar', { limite: 50 });
       nodes.push(el('h2', {}, 'Operações administrativas recentes'),
         tabela(['Data/hora', 'Usuário', 'Tipo', 'Descrição', 'Status'], op.operacoes.map(o => [o.dataHora, o.usuario, o.tipo, o.descricao, o.status])));
     }

@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { $, el, ROTULOS, CAMPOS, exibir, avisar, executar, iniciarPagina } = APP;
+  const { $, el, ROTULOS, CAMPOS, exibir, avisar, executar, iniciarPagina, carregarScript } = APP;
   let arquivo = null, pacote = null, idEnvio = '';
 
   function limparResultado() { pacote = null; $('#analise').replaceChildren(); }
@@ -99,7 +99,7 @@
     $('#origem').hidden = false;
     $('#arquivo').addEventListener('change', ev => {
       const f = ev.target.files[0];
-      if (f) executar(async () => { $('#mapeamento').replaceChildren(); limparResultado(); await receber(await PLANILHA.lerArquivo(f)); });
+      if (f) executar(async () => { $('#mapeamento').replaceChildren(); limparResultado(); if (/\.xlsx$/i.test(f.name)) await carregarScript('exceljs_min.js'); await receber(await PLANILHA.lerArquivo(f)); });
     });
     $('#google').addEventListener('submit', ev => {
       ev.preventDefault();

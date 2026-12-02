@@ -5,8 +5,8 @@
   let ctx, tipos = [], filtros = {}, pagina = 1;
   const tipoDe = s => tipos.find(t => t.sigla === s) || {};
 
-  async function carregar() {
-    const r = await API.chamar('pesquisa.dispensas', { filtros, pagina });
+  async function carregar(pre) {
+    const r = await (pre || API.chamar('pesquisa.dispensas', { filtros, pagina }));
     pagina = r.pagina;
     const linhas = r.dispensas.map(d => {
       const aberta = !['CANCELADO', 'RETORNOU'].includes(d.status);
@@ -158,6 +158,8 @@
 
   iniciarPagina('dispensas.html', async c => {
     ctx = c;
+    const pre = API.chamar('pesquisa.dispensas', { filtros, pagina });
+    pre.catch(() => {});
     tipos = (await API.chamar('tipos.listar')).tipos;
     const f = el('form', { class: 'painel' }, el('div', { class: 'grade' },
       campo('CIM', el('input', { name: 'cim', inputmode: 'numeric' })), campo('Nome', el('input', { name: 'nome' })),
@@ -176,6 +178,6 @@
       el('div', { class: 'cabecalho' }, el('h1', {}, 'Dispensas'),
         c.ativa && c.pode('dispensas.criar') && el('button', { onclick: () => formulario(null) }, 'Nova dispensa')),
       f, el('div', { id: 'tabela' }), el('div', { id: 'paginacao', class: 'botoes' }));
-    await carregar();
+    await carregar(pre);
   });
 })();

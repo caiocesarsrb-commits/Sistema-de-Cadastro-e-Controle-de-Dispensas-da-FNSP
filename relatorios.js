@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { $, el, campo, tabela, hojeISO, avisar, executar, iniciarPagina } = APP;
+  const { $, el, campo, tabela, hojeISO, avisar, executar, iniciarPagina, carregarScript } = APP;
   const PARAMS = { EFETIVO_DISPONIVEL: ['data'], DISPENSAS_PERIODO: ['ini', 'fim', 'status', 'tdisp', 'canc'] };
 
   iniciarPagina('relatorios.html', async c => {
@@ -38,6 +38,7 @@
     };
     const exportar = formato => async () => {
       const r = await API.chamar('relatorios.gerar', pedido(formato));
+      if (formato === 'XLSX') await carregarScript('exceljs_min.js');
       await PLANILHA.exportar({ nomeArquivo: sel.value.toLowerCase() + '_' + hojeISO() + '.' + formato.toLowerCase(),
         cabecalhos: r.cabecalhos, linhas: r.linhas }, formato);
       avisar(r.linhas.length + ' linha(s) exportada(s).');

@@ -69,7 +69,6 @@
       el('div', { id: 'resumo' }),
       el('h2', {}, 'Calendário'),
       el('div', { class: 'painel' }, el('div', { class: 'grade' }, campo('Mês', mes), campo('Ano', ano), cal), el('div', { id: 'calendario' })));
-    await resumo('');
-    await calendario(anoAtual, mesAtual);
+    await Promise.all([resumo(''), calendario(anoAtual, mesAtual)]);
   });
 })();

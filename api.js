@@ -20,9 +20,34 @@
     constructor(mensagem, codigo) { super(mensagem); this.codigo = codigo; }
   }
 
+  // Cache curto (sessionStorage) para leituras que quase não mudam: evita 2 chamadas ao Apps Script a cada página.
+  const CACHE_TTL = { 'auth.sessao': 120000, 'missoes.listar': 120000, 'tipos.listar': 300000 };
+  const emVoo = {};
+  function chaveCache(rota) { return 'fnsp_c_' + rota + '_' + sessao.missao; }
+  function lerCache(rota) {
+    try {
+      const x = JSON.parse(sessionStorage.getItem(chaveCache(rota)) || 'null');
+      return x && Date.now() - x.t < CACHE_TTL[rota] && x.tk === sessao.token ? x.d : null;
+    } catch (e) { return null; }
+  }
+  function gravarCache(rota, d) { try { sessionStorage.setItem(chaveCache(rota), JSON.stringify({ t: Date.now(), tk: sessao.token, d })); } catch (e) {} }
+  function limparCache() {
+    try { Object.keys(sessionStorage).filter(k => k.startsWith('fnsp_c_')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  }
+
   /** chamar('rota', dados, {escrita:true, idEnvio}) → dados da resposta; lança ErroApi. */
   async function chamar(rota, dados, opcoes) {
     opcoes = opcoes || {};
+    if (opcoes.escrita || rota.startsWith('auth.')) limparCache();
+    if (!CACHE_TTL[rota]) return enviar(rota, dados, opcoes);
+    const c = lerCache(rota);
+    if (c) return c;
+    const k = chaveCache(rota);
+    if (!emVoo[k]) emVoo[k] = enviar(rota, dados, opcoes).then(d => { gravarCache(rota, d); return d; }).finally(() => { delete emVoo[k]; });
+    return emVoo[k];
+  }
+
+  async function enviar(rota, dados, opcoes) {
     const url = (window.FNSP_CONFIG || {}).API_URL;
     if (!url) throw new ErroApi('Configure a URL do backend em js/config.js.', 'CONFIG');
     const corpo = { rota, token: sessao.token, missao: sessao.missao, dados: dados || {} };
@@ -53,5 +78,5 @@
     return r.dados || {};
   }
 
-  window.API = { chamar, sessao, novoIdEnvio };
+  window.API = { chamar, sessao, novoIdEnvio, limparCache };
 })();

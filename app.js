@@ -72,6 +72,16 @@
     return d;
   }
 
+  /** Carrega um script sob demanda (ex.: ExcelJS, ~900 KB) só quando for usado. */
+  const carregados = {};
+  function carregarScript(src) {
+    return carregados[src] = carregados[src] || new Promise((ok, erro) => {
+      const n = document.createElement('script');
+      n.src = src; n.onload = ok; n.onerror = () => { delete carregados[src]; erro(new Error('Falha ao carregar ' + src)); };
+      document.head.append(n);
+    });
+  }
+
   // arquivo, rótulo, permissões (basta uma)
   const MENU = [
     ['painel.html', 'Painel', 'dashboard.ver'],
@@ -94,10 +104,9 @@
     opcoes = opcoes || {};
     if (!API.sessao.token) { location.href = 'login.html'; return; }
     await executar(async () => {
-      const { usuario } = await API.chamar('auth.sessao');
+      const [{ usuario }, { missoes }] = await Promise.all([API.chamar('auth.sessao'), API.chamar('missoes.listar')]);
       if (usuario.trocarSenha) { location.href = 'login.html?trocar=1'; return; }
       const pode = p => usuario.permissoes.includes(p);
-      const { missoes } = await API.chamar('missoes.listar');
       if (!missoes.some(m => m.idMissao === API.sessao.missao)) {
         API.sessao.missao = (missoes.find(m => m.status === 'ATIVA') || missoes[0] || {}).idMissao || '';
       }
@@ -128,5 +137,5 @@
     });
   }
 
-  window.APP = { $, el, ROTULOS, CAMPOS, DATAS, dataBR, exibir, hojeISO, selo, campo, tabela, avisar, executar, modal, iniciarPagina };
+  window.APP = { $, el, ROTULOS, CAMPOS, DATAS, dataBR, exibir, hojeISO, selo, campo, tabela, avisar, executar, modal, iniciarPagina, carregarScript };
 })();
