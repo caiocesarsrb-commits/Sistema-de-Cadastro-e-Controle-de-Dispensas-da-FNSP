@@ -8,7 +8,9 @@
 
   const sessao = {
     get token() { return guardado.ler('fnsp_token'); }, set token(v) { guardado.gravar('fnsp_token', v); },
-    get missao() { return guardado.ler('fnsp_missao'); }, set missao(v) { guardado.gravar('fnsp_missao', v); },
+    get missao() { return guardado.ler('fnsp_missao'); },
+    set missao(v) { guardado.gravar('fnsp_missao', v); if (v) { try { localStorage.setItem('fnsp_missao_ultima', v); } catch (e) {} } },
+    get ultimaMissao() { try { return localStorage.getItem('fnsp_missao_ultima') || ''; } catch (e) { return ''; } },
     limpar() { this.token = ''; this.missao = ''; }
   };
 
@@ -21,7 +23,7 @@
   }
 
   // Cache curto (sessionStorage) para leituras que quase não mudam: evita 2 chamadas ao Apps Script a cada página.
-  const CACHE_TTL = { 'auth.sessao': 120000, 'missoes.listar': 120000, 'tipos.listar': 300000 };
+  const CACHE_TTL = { 'app.iniciar': 120000, 'auth.sessao': 120000, 'missoes.listar': 120000, 'tipos.listar': 300000 };
   const emVoo = {};
   function chaveCache(rota) { return 'fnsp_c_' + rota + '_' + sessao.missao; }
   function lerCache(rota) {
@@ -43,7 +45,11 @@
     const c = lerCache(rota);
     if (c) return c;
     const k = chaveCache(rota);
-    if (!emVoo[k]) emVoo[k] = enviar(rota, dados, opcoes).then(d => { gravarCache(rota, d); return d; }).finally(() => { delete emVoo[k]; });
+    if (!emVoo[k]) emVoo[k] = enviar(rota, dados, opcoes).then(d => {
+      gravarCache(rota, d);
+      if (rota === 'app.iniciar') { gravarCache('auth.sessao', { usuario: d.usuario }); gravarCache('missoes.listar', { missoes: d.missoes }); }
+      return d;
+    }).finally(() => { delete emVoo[k]; });
     return emVoo[k];
   }
 

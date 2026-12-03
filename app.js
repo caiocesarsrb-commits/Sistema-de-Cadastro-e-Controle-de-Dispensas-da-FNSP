@@ -104,11 +104,11 @@
     opcoes = opcoes || {};
     if (!API.sessao.token) { location.href = 'login.html'; return; }
     await executar(async () => {
-      const [{ usuario }, { missoes }] = await Promise.all([API.chamar('auth.sessao'), API.chamar('missoes.listar')]);
+      const { usuario, missoes } = await API.chamar('app.iniciar');
       if (usuario.trocarSenha) { location.href = 'login.html?trocar=1'; return; }
       const pode = p => usuario.permissoes.includes(p);
       if (!missoes.some(m => m.idMissao === API.sessao.missao)) {
-        API.sessao.missao = (missoes.find(m => m.status === 'ATIVA') || missoes[0] || {}).idMissao || '';
+        API.sessao.missao = (missoes.find(m => m.idMissao === API.sessao.ultimaMissao) || missoes.find(m => m.status === 'ATIVA') || missoes[0] || {}).idMissao || '';
       }
       const seletor = el('select', { id: 'missao', 'aria-label': 'Missão' },
         missoes.map(m => el('option', { value: m.idMissao }, m.nome + (m.status === 'ATIVA' ? '' : ' (encerrada)'))));
