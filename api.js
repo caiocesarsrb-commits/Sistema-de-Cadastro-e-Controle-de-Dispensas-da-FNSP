@@ -22,6 +22,8 @@
 
   // Cache curto (sessionStorage) para leituras que quase não mudam: evita 2 chamadas ao Apps Script a cada página.
   const CACHE_TTL = { 'auth.sessao': 120000, 'missoes.listar': 120000, 'tipos.listar': 300000 };
+  // auth.sessao NÃO pode limpar o cache (senão o cache nunca é aproveitado).
+  const ROTAS_QUE_LIMPAM_CACHE = ['auth.login', 'auth.logout', 'auth.alterarSenha'];
   const emVoo = {};
   function chaveCache(rota) { return 'fnsp_c_' + rota + '_' + sessao.missao; }
   function lerCache(rota) {
@@ -38,7 +40,7 @@
   /** chamar('rota', dados, {escrita:true, idEnvio}) → dados da resposta; lança ErroApi. */
   async function chamar(rota, dados, opcoes) {
     opcoes = opcoes || {};
-    if (opcoes.escrita || rota.startsWith('auth.')) limparCache();
+    if (opcoes.escrita || ROTAS_QUE_LIMPAM_CACHE.includes(rota)) limparCache();
     if (!CACHE_TTL[rota]) return enviar(rota, dados, opcoes);
     const c = lerCache(rota);
     if (c) return c;
@@ -49,7 +51,7 @@
 
   async function enviar(rota, dados, opcoes) {
     const url = (window.FNSP_CONFIG || {}).API_URL;
-    if (!url) throw new ErroApi('Configure a URL do backend em js/config.js.', 'CONFIG');
+    if (!url) throw new ErroApi('Configure a URL do backend em config.js.', 'CONFIG');
     const corpo = { rota, token: sessao.token, missao: sessao.missao, dados: dados || {} };
     if (opcoes.escrita) corpo.idEnvio = opcoes.idEnvio || novoIdEnvio();
 
