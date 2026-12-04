@@ -87,3 +87,15 @@ ul.etapas { list-style: none; padding: 0; } ul.etapas li { padding: 4px 0; }
   body { display: block; background: #fff; } main { padding: 0; }
   th, td { white-space: normal; font-size: 10px; padding: 3px; }
 }
+
+/* ===== Campo de senha com olho (mostrar/ocultar) ===== */
+.senha-campo { position: relative; display: block; }
+.senha-campo input { width: 100%; padding-right: 44px; }
+input::-ms-reveal, input::-ms-clear { display: none; }
+button.olho { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; border-radius: 6px; color: #4b5563; }
+button.olho:hover { background: #f3f4f6; color: var(--verde); }
+button.olho svg { width: 20px; height: 20px; }
+button.olho[aria-pressed="false"] .ico-ocultar, button.olho[aria-pressed="true"] .ico-ver { display: none; }
+details.ajuda { margin-top: 14px; font-size: .85rem; }
+details.ajuda summary { cursor: pointer; color: var(--verde); font-weight: 600; }
+details.ajuda p { margin: 8px 0 0; color: #4b5563; }
