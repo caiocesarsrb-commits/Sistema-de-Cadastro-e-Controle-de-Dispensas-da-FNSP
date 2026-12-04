@@ -21,11 +21,12 @@
   }
 
   // Cache curto (sessionStorage) para leituras que quase não mudam: evita 2 chamadas ao Apps Script a cada página.
-  const CACHE_TTL = { 'auth.sessao': 120000, 'missoes.listar': 120000, 'tipos.listar': 300000 };
+  const CACHE_TTL = { 'app.iniciar': 120000, 'auth.sessao': 120000, 'missoes.listar': 120000, 'tipos.listar': 300000 };
+  const POR_MISSAO = { 'tipos.listar': true };   // só estas respostas dependem da missão selecionada
   // auth.sessao NÃO pode limpar o cache (senão o cache nunca é aproveitado).
   const ROTAS_QUE_LIMPAM_CACHE = ['auth.login', 'auth.logout', 'auth.alterarSenha'];
   const emVoo = {};
-  function chaveCache(rota) { return 'fnsp_c_' + rota + '_' + sessao.missao; }
+  function chaveCache(rota) { return 'fnsp_c_' + rota + '_' + (POR_MISSAO[rota] ? sessao.missao : ''); }
   function lerCache(rota) {
     try {
       const x = JSON.parse(sessionStorage.getItem(chaveCache(rota)) || 'null');
