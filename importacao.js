@@ -3,6 +3,38 @@
   const { $, el, ROTULOS, CAMPOS, exibir, avisar, executar, iniciarPagina, carregarScript } = APP;
   let arquivo = null, pacote = null, idEnvio = '';
 
+  // Excel 97-2003 (.xls): lido com SheetJS (xlsx.full.min.js). Datas viram dd/mm/aaaa
+  // e demais células usam o texto exibido no Excel (preserva zeros à esquerda).
+  function lerXls(buffer, nome) {
+    const wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+    const aba = wb.Sheets[wb.SheetNames[0]];
+    if (!aba || !aba['!ref']) throw new Error('A planilha está vazia.');
+    const r = XLSX.utils.decode_range(aba['!ref']);
+    const dois = n => String(n).padStart(2, '0');
+    const texto = c => {
+      if (!c || c.v == null) return '';
+      if (c.t === 'n' && c.z && XLSX.SSF.is_date(c.z)) {
+        const d = XLSX.SSF.parse_date_code(c.v);
+        return d ? `${dois(d.d)}/${dois(d.m)}/${d.y}` : String(c.v);
+      }
+      if (c.t === 'b') return c.v ? 'SIM' : 'NÃO';
+      if (c.t === 'e') return '';
+      return String(c.w != null ? c.w : c.v).trim();
+    };
+    const linhas = [];
+    for (let l = r.s.r; l <= r.e.r; l++) {
+      const linha = [];
+      for (let k = r.s.c; k <= r.e.c; k++) linha.push(texto(aba[XLSX.utils.encode_cell({ r: l, c: k })]));
+      linhas.push(linha);
+    }
+    while (linhas.length && linhas[linhas.length - 1].every(v => v === '')) linhas.pop();
+    let ultima = -1;
+    linhas.forEach(l => l.forEach((v, i) => { if (v !== '' && i > ultima) ultima = i; }));
+    if (linhas.length < 2 || ultima < 0) throw new Error('A planilha precisa ter cabeçalho e ao menos uma linha.');
+    const cortadas = linhas.map(l => l.slice(0, ultima + 1));
+    return { origem: nome + ' / ' + wb.SheetNames[0], cabecalhos: cortadas[0], linhas: cortadas.slice(1) };
+  }
+
   function limparResultado() { pacote = null; $('#analise').replaceChildren(); }
 
   async function receber(dados) {
@@ -99,7 +131,7 @@
     $('#origem').hidden = false;
     $('#arquivo').addEventListener('change', ev => {
       const f = ev.target.files[0];
-      if (f) executar(async () => { $('#mapeamento').replaceChildren(); limparResultado(); if (/\.xlsx$/i.test(f.name)) await carregarScript('exceljs_min.js'); await receber(await PLANILHA.lerArquivo(f)); });
+      if (f) executar(async () => { $('#mapeamento').replaceChildren(); limparResultado(); if (/\.xls$/i.test(f.name)) { await carregarScript('xlsx.full.min.js'); await receber(lerXls(await f.arrayBuffer(), f.name)); return; } if (/\.xlsx$/i.test(f.name)) await carregarScript('exceljs_min.js'); await receber(await PLANILHA.lerArquivo(f)); });
     });
     $('#google').addEventListener('submit', ev => {
       ev.preventDefault();
