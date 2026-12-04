@@ -10,26 +10,52 @@
   <title>Entrar · FNSP</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="pagina-login">
   <main class="login">
-    <h1>Controle de Dispensas</h1>
-    <p>Força Nacional de Segurança Pública</p>
-    <form id="form-login">
-      <label>CIM<input name="cim" inputmode="numeric" pattern="[0-9 ]+" required autocomplete="username"></label>
-      <label>Senha<input name="senha" type="password" required maxlength="128" autocomplete="current-password"></label>
-      <button>Entrar</button>
-      <details class="ajuda">
-        <summary>Esqueci minha senha</summary>
-        <p>Procure o administrador do sistema. Ele gera uma senha temporária para você, e a troca é obrigatória no primeiro acesso.</p>
-      </details>
-    </form>
-    <form id="form-trocar" hidden>
-      <h2>Alterar senha</h2>
-      <label>Senha atual<input name="atual" type="password" required autocomplete="current-password"></label>
-      <label>Nova senha (letras e números)<input name="nova" type="password" required minlength="8" autocomplete="new-password"></label>
-      <label>Repetir nova senha<input name="confirma" type="password" required autocomplete="new-password"></label>
-      <button>Salvar nova senha</button>
-    </form>
+    <div class="login-faixa">
+      <svg class="faixa-logo" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2 21V3h6v18M8 3h4v18M12 7h5v14M17 3h7v18"/></svg>
+      <span>Ministério da <b>Justiça e Segurança Pública</b></span>
+    </div>
+    <div class="login-corpo">
+      <h1>Sistema Força Nacional</h1>
+      <p class="subtitulo">Controle de Dispensas</p>
+      <svg class="emblema" viewBox="0 0 150 172" role="img" aria-label="Emblema Força Nacional">
+        <defs><pattern id="xadrez" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#f4f4f4"/><rect width="7" height="7" fill="#cfcfcf"/><rect x="7" y="7" width="7" height="7" fill="#cfcfcf"/></pattern></defs>
+        <path d="M4 4H146V118Q146 150 75 168Q4 150 4 118Z" fill="#1f7a2e"/>
+        <path d="M9 9H141V117Q141 146 75 163Q9 146 9 117Z" fill="url(#xadrez)" stroke="#ffd21f" stroke-width="3"/>
+        <rect x="9" y="9" width="132" height="27" fill="#0f5a1c"/>
+        <text x="75" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" fill="#ffd21f" textLength="120" lengthAdjust="spacingAndGlyphs">FORÇA NACIONAL</text>
+        <path d="M75 36V96" stroke="#ffd21f" stroke-width="3"/>
+        <path d="M22 50L36 46L52 54L64 66L58 82L46 94L36 84L28 70L20 62Z" fill="#1f9a35"/>
+        <path d="M30 66L50 62L42 70L56 70L36 90L42 76L30 76Z" fill="#ffd21f"/>
+        <path d="M86 46L106 66M106 46L86 66" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+        <path d="M122 46C116 54 114 60 122 64C130 60 128 54 122 46Z" fill="#c8102e"/>
+        <circle cx="96" cy="82" r="9" fill="#111"/>
+        <path d="M112 90H134M114 82H132M118 74H130" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+        <path d="M9 96H141V117Q141 146 75 163Q9 146 9 117Z" fill="#ffd21f"/>
+        <path d="M22 100H128V117Q128 138 75 152Q22 138 22 117Z" fill="#bfe0f7"/>
+        <path d="M75 104V130M60 112H90M60 112L54 124H66ZM90 112L84 124H96Z" stroke="#1b4f8a" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+        <text x="75" y="147" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="11" fill="#0f3a6b" letter-spacing="2">SENASP</text>
+      </svg>
+      <form id="form-login">
+      <label class="campo"><span class="so-leitor">CIM</span>
+        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><input name="cim" inputmode="numeric" pattern="[0-9 ]+" required autocomplete="username" placeholder="CIM"></span></label>
+      <label class="campo"><span class="so-leitor">Senha</span>
+        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="senha" type="password" required maxlength="128" autocomplete="current-password" placeholder="Senha"></span></label>
+        <button class="botao-entrar">Entrar</button>
+        <p class="dica-login">Esqueceu a senha? Entre em contato com o administrador.</p>
+      </form>
+      <form id="form-trocar" hidden>
+        <h2>Alterar senha</h2>
+      <label class="campo"><span class="so-leitor">Senha atual</span>
+        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="atual" type="password" required autocomplete="current-password" placeholder="Senha atual"></span></label>
+      <label class="campo"><span class="so-leitor">Nova senha (letras e números)</span>
+        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="nova" type="password" required minlength="8" autocomplete="new-password" placeholder="Nova senha (letras e números)"></span></label>
+      <label class="campo"><span class="so-leitor">Repetir nova senha</span>
+        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="confirma" type="password" required autocomplete="new-password" placeholder="Repetir nova senha"></span></label>
+        <button class="botao-entrar">Salvar nova senha</button>
+      </form>
+    </div>
   </main>
   <script defer src="config.js"></script>
   <script defer src="api.js"></script>
