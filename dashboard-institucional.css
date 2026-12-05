@@ -1,0 +1,376 @@
+
+/* =========================================================
+   FNSP — Dashboard institucional
+   Acrescentar ao FINAL do style.css existente.
+   Escopo restrito ao painel: não altera os demais módulos.
+   ========================================================= */
+
+#pagina > .pagina-dashboard-cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+}
+.pagina-dashboard-cabecalho h1 {
+  margin: 2px 0 4px;
+  color: #173d2b;
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  letter-spacing: -.035em;
+}
+.pagina-dashboard-cabecalho p {
+  margin: 0;
+  color: #64746b;
+  font-size: .92rem;
+}
+.dashboard-overline {
+  color: #397454;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.painel-dashboard {
+  border: 1px solid #dce5df;
+  border-radius: 11px;
+  box-shadow: 0 2px 8px rgba(19, 55, 36, .035);
+}
+.filtro-dashboard {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+.filtro-campos {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.filtro-campos label {
+  min-width: 190px;
+  margin: 0;
+}
+.filtro-campos button {
+  margin-bottom: 0;
+  min-height: 38px;
+}
+.resumo-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dashboard-resumo-topo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dashboard-resumo-topo h2 {
+  margin: 3px 0;
+  color: #173d2b;
+  font-size: 1.12rem;
+}
+.dashboard-resumo-topo p {
+  margin: 0;
+  color: #64746b;
+  font-size: .84rem;
+}
+.data-referencia {
+  color: #315c43;
+  background: #eaf3ed;
+  border: 1px solid #d5e7da;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 11px;
+}
+.kpi-card {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 15px;
+  background: #fff;
+  border: 1px solid #dce5df;
+  border-top: 3px solid #277447;
+  border-radius: 10px;
+  box-shadow: 0 2px 7px rgba(19, 55, 36, .035);
+}
+.kpi-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64746b;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.kpi-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  color: #1b6339;
+  background: #e9f3ec;
+  font-size: .67rem;
+  font-weight: 900;
+}
+.kpi-valor {
+  color: #172b20;
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  line-height: 1.05;
+  letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-apoio {
+  color: #87948c;
+  font-size: .69rem;
+}
+.kpi-afastado { border-top-color: #3978b8; }
+.kpi-afastado .kpi-icone { color: #245c91; background: #eaf2fb; }
+.kpi-disponivel { border-top-color: #24834b; }
+.kpi-limite { border-top-color: #b88b32; }
+.kpi-limite .kpi-icone { color: #87651e; background: #fbf4e3; }
+.kpi-contam { border-top-color: #718078; }
+.kpi-vagas { border-top-color: #32836b; }
+.dashboard-aviso {
+  margin: 0;
+  border-radius: 8px;
+  padding: 10px 13px;
+  font-size: .82rem;
+}
+.dashboard-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.dashboard-titulo h2 {
+  margin: 0;
+  color: #203c2c;
+  font-size: .98rem;
+}
+.secao-limites .limite-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.limite-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.limite-numeros > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.dado-legenda {
+  color: #748178;
+  font-size: .72rem;
+}
+.limite-numeros strong {
+  color: #1b3525;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.limite-barra, .grafico-trilho {
+  overflow: hidden;
+  height: 10px;
+  background: #edf1ee;
+  border-radius: 20px;
+}
+.limite-preenchimento, .grafico-preenchimento {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  transition: width .25s ease;
+}
+.limite-normal { background: #26834b; }
+.limite-atencao { background: #d49a28; }
+.limite-critico { background: #bd3939; }
+.limite-rodape {
+  color: #718078;
+  font-size: .73rem;
+}
+.dashboard-graficos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.grafico-card { min-width: 0; }
+.grafico-distribuicao, .tipos-grafico {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.grafico-linha, .tipo-linha {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.grafico-legenda, .tipo-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #59685f;
+  font-size: .8rem;
+}
+.grafico-legenda strong, .tipo-cabecalho strong {
+  margin-left: auto;
+  color: #203c2c;
+  font-variant-numeric: tabular-nums;
+}
+.ponto {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+}
+.ponto-verde { background: #26834b; }
+.ponto-azul { background: #3978b8; }
+.preenchimento-verde { background: #26834b; }
+.preenchimento-azul { background: #3978b8; }
+.estado-vazio {
+  margin: 0;
+  color: #7a8780;
+  font-size: .82rem;
+}
+.secao-afastados .rolagem,
+.lista-apresentacoes .rolagem {
+  border: 1px solid #e4eae6;
+}
+.painel-dashboard table {
+  font-size: .79rem;
+}
+.painel-dashboard thead th {
+  background: #edf4ef;
+  color: #244b33;
+  font-size: .72rem;
+  font-weight: 800;
+  border-bottom: 1px solid #d7e3da;
+}
+.painel-dashboard td {
+  padding: 9px 10px;
+}
+.painel-dashboard tbody tr:hover td {
+  background: #f7faf8;
+}
+.lista-apresentacoes h2,
+.lista-apresentacoes h3 {
+  margin-top: 0;
+}
+.lista-apresentacoes.previstas .dashboard-titulo { border-left: 3px solid #3978b8; padding-left: 10px; }
+.lista-apresentacoes.pendentes .dashboard-titulo { border-left: 3px solid #d49a28; padding-left: 10px; }
+.lista-apresentacoes.atrasadas .dashboard-titulo { border-left: 3px solid #bd3939; padding-left: 10px; }
+.secao-calendario { margin-top: 18px; }
+.calendario-controles {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  background: #f7faf8;
+  border: 1px solid #e5ece7;
+  border-radius: 8px;
+}
+.calendario-controles label {
+  min-width: 130px;
+  margin: 0;
+}
+.calendario-controles button {
+  margin-bottom: 0;
+  min-height: 38px;
+}
+.cal {
+  gap: 5px;
+  margin: 12px 0;
+}
+.cal .sem {
+  padding: 8px 4px;
+  color: #63746a;
+  font-size: .72rem;
+  text-transform: uppercase;
+}
+.cal .dia {
+  min-height: 78px;
+  padding: 7px;
+  border-color: #e0e8e2;
+  border-radius: 7px;
+  transition: background .15s ease, border-color .15s ease;
+}
+.cal .dia:hover {
+  background: #f2f8f4;
+  border-color: #8fb69b;
+}
+.cal .dia.hoje {
+  border: 2px solid #247344;
+  background: #f0f7f2;
+}
+.cal .dia.com-evento {
+  background: #fbfdfb;
+}
+.cal .dia-numero {
+  color: #294735;
+  font-size: .82rem;
+}
+.cal .dia small {
+  color: #66766c;
+  font-size: .66rem;
+}
+.dia-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: auto;
+}
+.cal .chip, .legenda .chip {
+  width: 8px;
+  height: 8px;
+  margin: 0;
+}
+.legenda {
+  gap: 8px 14px;
+  padding-top: 5px;
+}
+.legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #64746b;
+  font-size: .72rem;
+}
+@media (max-width: 1200px) {
+  .dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  #pagina > .pagina-dashboard-cabecalho { align-items: flex-start; }
+  .dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi-card { padding: 11px; }
+  .dashboard-graficos { grid-template-columns: 1fr; }
+  .limite-numeros { gap: 8px; }
+  .limite-numeros strong { font-size: 1.05rem; }
+  .cal .dia { min-height: 58px; padding: 4px; }
+  .cal .dia small { font-size: .58rem; }
+  .cal .sem { font-size: .65rem; }
+  .filtro-campos label { flex: 1 1 180px; }
+  .filtro-campos button { flex: 0 0 auto; }
+}
+@media (max-width: 420px) {
+  .dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-topo { font-size: .69rem; }
+  .kpi-apoio { font-size: .62rem; }
+  .limite-numeros { grid-template-columns: 1fr 1fr 1fr; }
+  .cal { gap: 2px; }
+  .cal .dia { min-height: 49px; }
+}
