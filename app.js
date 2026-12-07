@@ -3,6 +3,13 @@
   'use strict';
   const $ = s => document.querySelector(s);
 
+  // Folha de estilo do menu sanduíche / mobile (carregada depois do style.css, para poder sobrescrevê-lo).
+  if (!document.querySelector('link[href^="menu-mobile.css"]')) {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'menu-mobile.css?v=1';
+    document.head.append(l);
+  }
+
   /** el('div', {class:'x', onclick: fn}, filho1, 'texto') */
   function el(tag, attrs, ...filhos) {
     const n = document.createElement(tag);
@@ -35,9 +42,9 @@
 
   /** tabela(['Col'], [[celula, ...], ...], 'texto vazio'). Célula = texto, nó ou lista de nós. */
   function tabela(cabs, linhas, vazio) {
-    return el('div', { class: 'rolagem' }, el('table', {},
+    return el('div', { class: 'rolagem' }, el('table', { class: 'tabela-cartao' },
       el('thead', {}, el('tr', {}, cabs.map(c => el('th', {}, c)))),
-      el('tbody', {}, linhas.length ? linhas.map(l => el('tr', {}, l.map(c => el('td', {}, c))))
+      el('tbody', {}, linhas.length ? linhas.map(l => el('tr', {}, l.map((c, i) => el('td', { 'data-label': cabs[i] }, c))))
         : el('tr', {}, el('td', { colspan: cabs.length }, vazio || 'Nenhum registro.')))));
   }
 
@@ -82,6 +89,27 @@
     });
   }
 
+  /** Menu sanduíche (telas ≤ 900px): botão na barra superior, gaveta lateral e fundo escuro. */
+  function menuSanduiche() {
+    const botao = el('button', { type: 'button', class: 'menu-sanduiche', 'aria-label': 'Abrir menu',
+      'aria-expanded': 'false', 'aria-controls': 'lateral' }, el('span', { class: 'barra' }), el('span', { class: 'barra' }), el('span', { class: 'barra' }));
+    const fechar = el('button', { type: 'button', class: 'menu-fechar', 'aria-label': 'Fechar menu' }, '×');
+    const fundo = el('div', { class: 'menu-fundo' });
+    const abrir = v => {
+      document.body.classList.toggle('menu-aberto', v);
+      botao.setAttribute('aria-expanded', String(v));
+      botao.setAttribute('aria-label', v ? 'Fechar menu' : 'Abrir menu');
+    };
+    botao.addEventListener('click', () => abrir(!document.body.classList.contains('menu-aberto')));
+    fechar.addEventListener('click', () => { abrir(false); botao.focus(); });
+    fundo.addEventListener('click', () => abrir(false));
+    $('#lateral').addEventListener('click', ev => { if (ev.target.closest('a')) abrir(false); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') abrir(false); });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', ev => { if (ev.matches) abrir(false); });
+    document.body.append(fundo);
+    return { botao, fechar };
+  }
+
   // arquivo, rótulo, permissões (basta uma)
   const MENU = [
     ['painel.html', 'Painel', 'dashboard.ver'],
@@ -118,10 +146,14 @@
         if (!confirm('Trocar para a missão "' + nome + '"?')) { seletor.value = API.sessao.missao; return; }
         API.sessao.missao = seletor.value; location.reload();
       });
+      const menu = menuSanduiche();
       $('#lateral').replaceChildren(
+        menu.fechar,
         el('strong', {}, 'FNSP · Dispensas'),
         ...MENU.filter(m => m.slice(2).some(pode)).map(m => el('a', { href: m[0], class: pagina === m[0] ? 'atual' : '' }, m[1])));
       $('#topo').replaceChildren(
+        menu.botao,
+        el('span', { class: 'topo-marca' }, 'FNSP · Dispensas'),
         el('label', {}, 'Missão ', seletor),
         el('span', { class: 'usuario' }, usuario.nome + ' · ' + usuario.perfil),
         el('a', { href: 'login.html?trocar=1' }, 'Alterar senha'),

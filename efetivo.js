@@ -32,9 +32,9 @@
     $('#tabela').replaceChildren(
       el('thead', {}, el('tr', {}, colunas.map(c => el('th', {}, ROTULOS[c])), el('th', {}, 'Registro'), el('th', {}, 'Ações'))),
       el('tbody', {}, r.registros.length ? r.registros.map(reg => el('tr', {},
-        colunas.map(c => el('td', {}, reg.campos[c])),
-        el('td', {}, el('span', { class: 'selo ' + reg.status.toLowerCase() }, reg.status)),
-        el('td', { class: 'botoes' },
+        colunas.map(c => el('td', { 'data-label': ROTULOS[c] }, reg.campos[c])),
+        el('td', { 'data-label': 'Registro' }, el('span', { class: 'selo ' + reg.status.toLowerCase() }, reg.status)),
+        el('td', { class: 'botoes', 'data-label': 'Ações' },
           el('button', { class: 'secundario', onclick: () => ver(reg) }, 'Ver'),
           ctx.ativa && ctx.pode('efetivo.editar') && el('button', { onclick: () => formulario(reg) }, 'Editar'),
           ctx.ativa && ctx.pode('efetivo.editar') && el('button', { class: reg.status === 'ATIVO' ? 'perigo' : 'secundario',
