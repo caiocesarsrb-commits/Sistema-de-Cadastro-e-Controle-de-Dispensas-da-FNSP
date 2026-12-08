@@ -8,6 +8,8 @@ nav#lateral { width: 210px; background: var(--escuro); color: #fff; padding: 18p
 nav#lateral a { color: #d7e5dd; text-decoration: none; padding: 9px 10px; border-radius: 6px; }
 nav#lateral a:hover, nav#lateral a.atual { background: var(--verde); color: #fff; }
 nav#lateral strong { padding: 0 10px 12px; }
+nav#lateral strong { display: flex; align-items: center; gap: 8px; text-transform: uppercase; }
+nav#lateral strong::before { content: ""; flex: none; width: 17px; height: 20px; background: url("emblema.png") center / contain no-repeat; }
 .conteudo { flex: 1; min-width: 0; }
 header#topo { background: var(--verde); color: #fff; padding: 10px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 header#topo label { display: flex; flex-direction: row; gap: 8px; align-items: center; margin: 0; }
