@@ -5,6 +5,19 @@
   let ctx, tipos = [], filtros = {}, pagina = 1;
   const tipoDe = s => tipos.find(t => t.sigla === s) || {};
 
+  // Descrição de cada modalidade, por sigla do tipo. O valor enviado ao servidor continua sendo só "I", "II" ou "III".
+  const TEXTO_MODALIDADE = {
+    DR: {
+      I: 'até 05 (cinco) dias ininterruptos',
+      II: 'até 10 (dez) dias ininterruptos',
+      III: '30 (trinta) dias consecutivos no mesmo exercício financeiro'
+    }
+  };
+  const rotuloModalidade = (sigla, m) => {
+    const txt = (TEXTO_MODALIDADE[sigla] || {})[m];
+    return txt ? m + ' - ' + txt : m;
+  };
+
   async function carregar(pre) {
     const r = await (pre || API.chamar('pesquisa.dispensas', { filtros, pagina }));
     pagina = r.pagina;
@@ -99,10 +112,16 @@
     const form = el('form', { class: 'grade' }, campo('Tipo', sel), modL, cimL, campo('Início', ini), campo('Término', fim), diasL,
       txtL, campo('Nº SEI', sei), campo('Autorizador', aut), medL, aviso, excBox);
 
+    // Mostra o texto completo da modalidade escolhida ao passar o mouse sobre o campo.
+    function atualizarDicaModalidade() {
+      mod.title = mod.value ? rotuloModalidade(sel.value, mod.value) : '';
+    }
+
     function atualizar() {
       const t = tipoDe(sel.value), mods = t.modalidades || [];
-      mod.replaceChildren(...mods.map(m => el('option', { value: m }, m)));
+      mod.replaceChildren(...mods.map(m => el('option', { value: m }, rotuloModalidade(sel.value, m))));
       if (edicao && reg.modalidade) mod.value = reg.modalidade;
+      atualizarDicaModalidade();
       modL.hidden = !mods.length; mod.required = mods.length > 0;
       const restrito = !!t.dadosRestritos;
       txtL.forEach(l => { l.hidden = restrito; });
@@ -110,7 +129,9 @@
       cimL.hidden = pror; cim.required = !pror; ini.required = !pror;
       diasL.hidden = edicao;
     }
-    sel.addEventListener('change', atualizar); atualizar();
+    sel.addEventListener('change', atualizar);
+    mod.addEventListener('change', atualizarDicaModalidade);
+    atualizar();
 
     function dados() {
       const t = tipoDe(sel.value), d = {};
