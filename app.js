@@ -4,11 +4,13 @@
   const $ = s => document.querySelector(s);
 
   // Folha de estilo do menu sanduíche / mobile (carregada depois do style.css, para poder sobrescrevê-lo).
-  if (!document.querySelector('link[href^="menu-mobile.css"]')) {
+  // O shell institucional (menu/cabeçalho) entra antes do menu-mobile para este poder sobrescrevê-lo.
+  ['shell-institucional.css', 'menu-mobile.css?v=1'].forEach(href => {
+    if (document.querySelector('link[href^="' + href.split('?')[0] + '"]')) return;
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = 'menu-mobile.css?v=1';
+    l.rel = 'stylesheet'; l.href = href;
     document.head.append(l);
-  }
+  });
 
   /** el('div', {class:'x', onclick: fn}, filho1, 'texto') */
   function el(tag, attrs, ...filhos) {
@@ -124,6 +126,24 @@
     ['sistema.html', 'Sistema', 'backup.executar', 'sistema.administrar', 'reset.executar']
   ];
 
+  // Categoria de cada item do menu (só apresentação)
+  const GRUPOS = {
+    'painel.html': 'Visão geral',
+    'dispensas.html': 'Operação', 'apresentacoes.html': 'Operação', 'efetivo.html': 'Operação',
+    'importacao.html': 'Operação', 'relatorios.html': 'Operação',
+    'regras.html': 'Administração', 'missoes.html': 'Administração', 'usuarios.html': 'Administração', 'sistema.html': 'Administração'
+  };
+  function itensDoMenu(pagina, pode) {
+    let grupo = '';
+    const itens = [];
+    MENU.filter(m => m.slice(2).some(pode)).forEach(m => {
+      const g = GRUPOS[m[0]];
+      if (g && g !== grupo) { grupo = g; itens.push(el('span', { class: 'menu-grupo' }, g)); }
+      itens.push(el('a', { href: m[0], class: pagina === m[0] ? 'atual' : '', 'aria-current': pagina === m[0] ? 'page' : false }, m[1]));
+    });
+    return itens;
+  }
+
   /**
    * Moldura das páginas internas. Chama aoIniciar({usuario, pode, ativa, missoes, missao}).
    * opcoes.semMissao = true: a página funciona mesmo sem missão cadastrada.
@@ -150,14 +170,15 @@
       $('#lateral').replaceChildren(
         menu.fechar,
         el('strong', {}, 'FNSP · Dispensas'),
-        ...MENU.filter(m => m.slice(2).some(pode)).map(m => el('a', { href: m[0], class: pagina === m[0] ? 'atual' : '' }, m[1])));
+        ...itensDoMenu(pagina, pode));
       $('#topo').replaceChildren(
         menu.botao,
         el('span', { class: 'topo-marca' }, 'FNSP · Dispensas'),
         el('label', {}, 'Missão ', seletor),
-        el('span', { class: 'usuario' }, usuario.nome + ' · ' + usuario.perfil),
-        el('a', { href: 'login.html?trocar=1' }, 'Alterar senha'),
-        el('button', { class: 'secundario', onclick: async () => {
+        el('span', { class: 'usuario', title: usuario.nome + ' · ' + usuario.perfil },
+          el('span', { class: 'usuario-nome' }, usuario.nome), el('span', { class: 'usuario-perfil' }, usuario.perfil)),
+        el('a', { href: 'login.html?trocar=1', class: 'alterar-senha' }, 'Alterar senha'),
+        el('button', { class: 'secundario sair', onclick: async () => {
           try { await API.chamar('auth.logout'); } catch (e) {}
           API.sessao.limpar(); location.href = 'login.html';
         } }, 'Sair'));
