@@ -61,7 +61,7 @@
       const r = await API.chamar('auth.login', { cim: entrar.cim.value.trim(), senha: entrar.senha.value });
       API.sessao.token = r.token;
       entrar.reset();
-      if (r.usuario.trocarSenha) mostrarTroca(); else location.href = 'efetivo.html';
+      if (r.usuario.trocarSenha) mostrarTroca(); else location.href = 'painel.html';
     }, entrar.querySelector('button[type="submit"], button:not([type])'));
   });
 
@@ -71,7 +71,7 @@
     if (trocar.nova.value !== trocar.confirma.value) { avisar('A confirmação não confere.', 'erro'); return; }
     executar(async () => {
       await API.chamar('auth.alterarSenha', { senhaAtual: trocar.atual.value, novaSenha: trocar.nova.value });
-      location.href = 'efetivo.html';
+      location.href = 'painel.html';
     }, trocar.querySelector('button[type="submit"], button:not([type])'));
   });
 })();
