@@ -117,6 +117,7 @@
     ['painel.html', 'Painel', 'dashboard.ver'],
     ['dispensas.html', 'Dispensas', 'dispensas.ver'],
     ['apresentacoes.html', 'Apresentações', 'dispensas.ver'],
+    ['ordens.html', 'Ordens de Serviço', 'os.ver'],
     ['efetivo.html', 'Efetivo', 'efetivo.ver'],
     ['importacao.html', 'Importar efetivo', 'efetivo.importar'],
     ['relatorios.html', 'Relatórios', 'relatorios.ver'],
@@ -129,7 +130,7 @@
   // Categoria de cada item do menu (só apresentação)
   const GRUPOS = {
     'painel.html': 'Visão geral',
-    'dispensas.html': 'Operação', 'apresentacoes.html': 'Operação', 'efetivo.html': 'Operação',
+    'dispensas.html': 'Operação', 'apresentacoes.html': 'Operação', 'ordens.html': 'Operação', 'efetivo.html': 'Operação',
     'importacao.html': 'Operação', 'relatorios.html': 'Operação',
     'regras.html': 'Administração', 'missoes.html': 'Administração', 'usuarios.html': 'Administração', 'sistema.html': 'Administração'
   };

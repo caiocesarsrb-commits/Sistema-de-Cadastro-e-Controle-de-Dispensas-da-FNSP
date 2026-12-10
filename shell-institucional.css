@@ -40,23 +40,21 @@ nav#lateral a.atual, nav#lateral a[aria-current] {
 }
 nav#lateral a.atual::before, nav#lateral a[aria-current]::before { opacity: 1; color: #86efac; }
 
-/* Categorias (spans .menu-grupo criados pelo app.js) */
+/* Categorias: o app.js cria <span class="menu-grupo">; aqui só o visual */
 nav#lateral .menu-grupo {
-  display: block; padding: 18px 12px 6px;
+  display: block; margin: 20px 0 4px; padding: 0 12px;
   font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6f9a82;
 }
-nav#lateral strong + .menu-grupo { padding-top: 6px; }
-
+nav#lateral .menu-grupo:first-of-type { margin-top: 8px; }
 nav#lateral a[href$="painel.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%227%22 height=%229%22 x=%223%22 y=%223%22 rx=%221%22/%3E%3Crect width=%227%22 height=%225%22 x=%2214%22 y=%223%22 rx=%221%22/%3E%3Crect width=%227%22 height=%229%22 x=%2214%22 y=%2212%22 rx=%221%22/%3E%3Crect width=%227%22 height=%225%22 x=%223%22 y=%2216%22 rx=%221%22/%3E%3C/svg%3E"); }
 nav#lateral a[href$="efetivo.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2%22/%3E%3Ccircle cx=%229%22 cy=%227%22 r=%224%22/%3E%3Cpath d=%22M22 21v-2a4 4 0 0 0-3-3.87%22/%3E%3Cpath d=%22M16 3.13a4 4 0 0 1 0 7.75%22/%3E%3C/svg%3E"); }
 nav#lateral a[href$="dispensas.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z%22/%3E%3Cpath d=%22M14 2v4a2 2 0 0 0 2 2h4%22/%3E%3Cpath d=%22M10 9H8%22/%3E%3Cpath d=%22M16 13H8%22/%3E%3Cpath d=%22M16 17H8%22/%3E%3C/svg%3E"); }
 nav#lateral a[href$="apresentacoes.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%228%22 height=%224%22 x=%228%22 y=%222%22 rx=%221%22 ry=%221%22/%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22/%3E%3Cpath d=%22m9 14 2 2 4-4%22/%3E%3C/svg%3E"); }
 nav#lateral a[href$="missoes.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z%22/%3E%3Cline x1=%224%22 x2=%224%22 y1=%2222%22 y2=%2215%22/%3E%3C/svg%3E"); }
 nav#lateral a[href$="sistema.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3C/svg%3E"); }
-nav#lateral a[href$="importacao.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4%22/%3E%3Cpolyline points=%2217 8 12 3 7 8%22/%3E%3Cline x1=%2212%22 x2=%2212%22 y1=%223%22 y2=%2215%22/%3E%3C/svg%3E"); }
-nav#lateral a[href$="relatorios.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 3v18h18%22/%3E%3Cpath d=%22M18 17V9%22/%3E%3Cpath d=%22M13 17V5%22/%3E%3Cpath d=%22M8 17v-3%22/%3E%3C/svg%3E"); }
-nav#lateral a[href$="regras.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cline x1=%2221%22 x2=%2214%22 y1=%224%22 y2=%224%22/%3E%3Cline x1=%2210%22 x2=%223%22 y1=%224%22 y2=%224%22/%3E%3Cline x1=%2221%22 x2=%2212%22 y1=%2212%22 y2=%2212%22/%3E%3Cline x1=%228%22 x2=%223%22 y1=%2212%22 y2=%2212%22/%3E%3Cline x1=%2221%22 x2=%2216%22 y1=%2220%22 y2=%2220%22/%3E%3Cline x1=%2212%22 x2=%223%22 y1=%2220%22 y2=%2220%22/%3E%3Cline x1=%2214%22 x2=%2214%22 y1=%222%22 y2=%226%22/%3E%3Cline x1=%228%22 x2=%228%22 y1=%2210%22 y2=%2214%22/%3E%3Cline x1=%2216%22 x2=%2216%22 y1=%2218%22 y2=%2222%22/%3E%3C/svg%3E"); }
-nav#lateral a[href$="usuarios.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2%22/%3E%3Ccircle cx=%2212%22 cy=%227%22 r=%224%22/%3E%3C/svg%3E"); }
+
+/* Ordens de Serviço */
+nav#lateral a[href$="ordens.html"] { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%228%22 height=%224%22 x=%228%22 y=%222%22 rx=%221%22 ry=%221%22/%3E%3Cpath d=%22M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2%22/%3E%3Cpath d=%22M12 11h4%22/%3E%3Cpath d=%22M12 16h4%22/%3E%3Cpath d=%22M8 11h.01%22/%3E%3Cpath d=%22M8 16h.01%22/%3E%3C/svg%3E"); }
 
 /* ---------- Cabeçalho ---------- */
 header#topo {
@@ -72,33 +70,27 @@ header#topo select {
 }
 header#topo select option { color: #17211c; background: #fff; }
 header#topo select:hover { background: rgba(255, 255, 255, .18); }
+header#topo .usuario-perfil { font-size: .68rem; font-weight: 800; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.18); }
 header#topo .usuario {
   display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
   color: #e9f6ee; font-size: .84rem; font-weight: 600;
   padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .16);
 }
-header#topo a, header#topo button:not(.menu-sanduiche) {
+header#topo a.alterar-senha, header#topo button.sair {
   display: inline-flex; align-items: center; gap: 7px; min-height: 36px; box-sizing: border-box;
   padding: 0 14px; border-radius: 8px; font-size: .84rem; font-weight: 700; text-decoration: none;
   color: #fff; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .28);
   transition: background .15s ease;
 }
-header#topo a:hover, header#topo button:not(.menu-sanduiche):hover { background: rgba(255, 255, 255, .22); }
-header#topo button.sair::before, header#topo a.alterar-senha::before {
+header#topo a.alterar-senha:hover, header#topo button.sair:hover { background: rgba(255, 255, 255, .22); }
+header#topo button.sair::before {
   content: ""; width: 16px; height: 16px; background-color: currentColor;
-  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
-}
-header#topo button.sair { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4%22/%3E%3Cpolyline points=%2216 17 21 12 16 7%22/%3E%3Cline x1=%2221%22 x2=%229%22 y1=%2212%22 y2=%2212%22/%3E%3C/svg%3E"); }
-header#topo a.alterar-senha { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%227.5%22 cy=%2215.5%22 r=%225.5%22/%3E%3Cpath d=%22m21 2-9.6 9.6%22/%3E%3Cpath d=%22m15.5 7.5 3 3L22 7l-3-3%22/%3E%3C/svg%3E"); }
-header#topo .usuario-nome { font-weight: 700; }
-header#topo .usuario-perfil {
-  padding: 2px 9px; border-radius: 999px; font-size: .66rem; font-weight: 800; letter-spacing: .06em;
-  text-transform: uppercase; color: #0f3a22; background: #bbf7d0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4%22/%3E%3Cpolyline points=%2216 17 21 12 16 7%22/%3E%3Cline x1=%2221%22 x2=%229%22 y1=%2212%22 y2=%2212%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4%22/%3E%3Cpolyline points=%2216 17 21 12 16 7%22/%3E%3Cline x1=%2221%22 x2=%229%22 y1=%2212%22 y2=%2212%22/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* ---------- Telas pequenas ----------
-   Menu em gaveta e cabeçalho compacto ficam no menu-mobile.css (carregado depois). */
-@media (max-width: 900px) {
+   O menu vira gaveta (sanduíche) pelo menu-mobile.css, carregado pelo app.js depois deste arquivo. */
+@media (max-width: 760px) {
+  header#topo { padding: 10px 14px; }
   main { padding: 14px; }
-  header#topo { padding: 8px 12px; }
 }
