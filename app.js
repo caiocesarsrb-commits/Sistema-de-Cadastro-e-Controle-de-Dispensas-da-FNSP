@@ -5,7 +5,7 @@
 
   // Folha de estilo do menu sanduíche / mobile (carregada depois do style.css, para poder sobrescrevê-lo).
   // O shell institucional (menu/cabeçalho) entra antes do menu-mobile para este poder sobrescrevê-lo.
-  ['shell-institucional.css?v=2', 'componentes.css?v=2', 'menu-mobile.css?v=1'].forEach(href => {
+  ['shell-institucional.css?v=3', 'componentes.css?v=3', 'menu-mobile.css?v=3'].forEach(href => {
     if (document.querySelector('link[href^="' + href.split('?')[0] + '"]')) return;
     const l = document.createElement('link');
     l.rel = 'stylesheet'; l.href = href;
