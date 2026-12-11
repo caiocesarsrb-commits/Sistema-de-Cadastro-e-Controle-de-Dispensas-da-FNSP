@@ -778,7 +778,12 @@
         const evs = r.eventos.filter(e => e.data <= iso && iso <= e.dataFim);
         const itens = evs.slice(0, 3).map(e => {
           const i = el('span', { class: 'os-cal-item' }, 'OS ' + e.numeroOs);
-          i.style.borderLeftColor = e.cor;
+          const cor = e.cor || '#6b7280';
+          i.style.background = cor; i.style.borderLeftColor = cor;
+          // texto branco ou escuro conforme a luminosidade da cor de fundo
+          const m = /^#?([0-9a-f]{6})$/i.exec(cor);
+          const lum = m ? (0.299 * parseInt(m[1].slice(0, 2), 16) + 0.587 * parseInt(m[1].slice(2, 4), 16) + 0.114 * parseInt(m[1].slice(4, 6), 16)) : 0;
+          i.style.color = lum > 170 ? '#1f2937' : '#fff';
           return i;
         });
         celulas.push(el('button', { type: 'button', class: 'dia' + (iso === r.hoje ? ' hoje' : ''), onclick: () => detalheDia(iso, evs),
