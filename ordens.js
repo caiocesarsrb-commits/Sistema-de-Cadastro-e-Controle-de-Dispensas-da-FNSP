@@ -563,7 +563,7 @@
     return el('article', { class: 'os-item rail-' + cor + (selOS.has(String(o.id)) ? ' selecionado' : '') },
       el('div', { class: 'os-linha' },
         el('div', { class: 'os-c os-c-num' }, caixaOS(o), el('button', { type: 'button', class: 'os-num', onclick: () => verOS(o.id) }, o.numeroOs),
-          el('span', { class: 'os-meta' }, o.sei ? 'SEI ' + o.sei : 'Sem nº SEI')),
+          el('span', { class: o.sei ? 'os-meta os-sei' : 'os-meta' }, o.sei ? 'SEI ' + o.sei : 'Sem nº SEI')),
         el('div', { class: 'os-c os-c-op' }, el('strong', {}, o.operacao), el('span', { class: 'os-meta' }, o.modalidade)),
         el('div', { class: 'os-c os-c-trecho' }, el('span', { class: 'os-trecho' }, o.origem, icone('seta', 14), o.destino)),
         el('div', { class: 'os-c os-c-data' }, el('strong', {}, dt(o.data)), o.dias !== '' && o.dias != null ? el('span', { class: 'os-meta' }, o.dias + ' dia(s)') : ''),

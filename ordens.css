@@ -45,6 +45,7 @@ span.os-th { color: #5f6f66; font-size: .74rem; font-weight: 800; }
 .os-c { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .os-c strong { font-size: .92rem; color: #17301f; overflow-wrap: anywhere; }
 .os-meta { color: var(--suave); font-size: .78rem; overflow-wrap: anywhere; }
+.os-meta.os-sei { color: #14532d; font-weight: 800; font-style: italic; }
 button.os-num { justify-content: flex-start; min-height: 0; padding: 0; background: none; border: 0; color: #14532d; font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: left; }
 button.os-num:hover:not(:disabled) { background: none; color: var(--verde2); text-decoration: underline; }
 .os-trecho { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: .88rem; color: #26382e; font-weight: 600; }
