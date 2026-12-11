@@ -1,7 +1,9 @@
 (function () {
   'use strict';
 
-  const { $, el, campo, tabela, selo, dataBR, hojeISO, executar, modal, iniciarPagina } = APP;
+  const { $, el, campo, selo, dataBR, hojeISO, executar, modal, iniciarPagina, estadoVazio, graficoBarras, graficoEvolucao,
+    listarTodasOS, cartaoAlerta } = APP;
+  const icone = (nome, t) => APP.icone(nome === 'left' ? 'esq' : nome === 'right' ? 'dir' : nome, t);
   const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const p2 = n => String(n).padStart(2, '0');
@@ -10,50 +12,7 @@
     return Number.isFinite(n) ? n : 0;
   };
 
-  // ---------- Ícones Lucide (embutidos: a CSP do sistema não permite scripts externos) ----------
   const NS = 'http://www.w3.org/2000/svg';
-  const ICONES = {
-    users: [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
-      ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87' }], ['path', { d: 'M16 3.13a4 4 0 0 1 0 7.75' }]],
-    userMinus: [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
-      ['line', { x1: 22, x2: 16, y1: 11, y2: 11 }]],
-    userCheck: [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
-      ['polyline', { points: '16 11 18 13 22 9' }]],
-    userPlus: [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
-      ['line', { x1: 19, x2: 19, y1: 8, y2: 14 }], ['line', { x1: 22, x2: 16, y1: 11, y2: 11 }]],
-    gauge: [['path', { d: 'm12 14 4-4' }], ['path', { d: 'M3.34 19a10 10 0 1 1 17.32 0' }]],
-    scale: [['path', { d: 'm16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z' }],
-      ['path', { d: 'm2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z' }], ['path', { d: 'M7 21h10' }],
-      ['path', { d: 'M12 3v18' }], ['path', { d: 'M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2' }]],
-    calendar: [['path', { d: 'M8 2v4' }], ['path', { d: 'M16 2v4' }], ['rect', { width: 18, height: 18, x: 3, y: 4, rx: 2 }],
-      ['path', { d: 'M3 10h18' }]],
-    left: [['path', { d: 'm15 18-6-6 6-6' }]],
-    right: [['path', { d: 'm9 18 6-6-6-6' }]],
-    dash: [['rect', { width: 7, height: 9, x: 3, y: 3, rx: 1 }], ['rect', { width: 7, height: 5, x: 14, y: 3, rx: 1 }],
-      ['rect', { width: 7, height: 9, x: 14, y: 12, rx: 1 }], ['rect', { width: 7, height: 5, x: 3, y: 16, rx: 1 }]],
-    search: [['circle', { cx: 11, cy: 11, r: 8 }], ['path', { d: 'm21 21-4.3-4.3' }]],
-    alerta: [['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }], ['path', { d: 'M12 9v4' }], ['path', { d: 'M12 17h.01' }]],
-    prancheta: [['rect', { width: 8, height: 4, x: 8, y: 2, rx: 1, ry: 1 }], ['path', { d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2' }],
-      ['path', { d: 'M12 11h4' }], ['path', { d: 'M12 16h4' }], ['path', { d: 'M8 11h.01' }], ['path', { d: 'M8 16h.01' }]],
-    arquivo: [['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z' }], ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }], ['path', { d: 'M10 9H8' }], ['path', { d: 'M16 13H8' }], ['path', { d: 'M16 17H8' }]],
-    relogio: [['circle', { cx: 12, cy: 12, r: 10 }], ['polyline', { points: '12 6 12 12 16 14' }]],
-    andamento: [['path', { d: 'M12 2v4' }], ['path', { d: 'm16.2 7.8 2.9-2.9' }], ['path', { d: 'M18 12h4' }], ['path', { d: 'm16.2 16.2 2.9 2.9' }],
-      ['path', { d: 'M12 18v4' }], ['path', { d: 'm4.9 19.1 2.9-2.9' }], ['path', { d: 'M2 12h4' }], ['path', { d: 'm4.9 4.9 2.9 2.9' }]],
-    ok: [['circle', { cx: 12, cy: 12, r: 10 }], ['path', { d: 'm9 12 2 2 4-4' }]]
-  };
-  function icone(nome, tamanho) {
-    const s = document.createElementNS(NS, 'svg');
-    [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2'],
-      ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'], ['focusable', 'false'],
-      ['width', String(tamanho || 18)], ['height', String(tamanho || 18)]]
-      .forEach(([k, v]) => s.setAttribute(k, v));
-    (ICONES[nome] || []).forEach(([tag, attrs]) => {
-      const f = document.createElementNS(NS, tag);
-      Object.entries(attrs).forEach(([k, v]) => f.setAttribute(k, v));
-      s.append(f);
-    });
-    return s;
-  }
 
   function bloco(titulo, conteudo, classe, contagem) {
     return el('section', { class: 'painel painel-dashboard ' + (classe || '') },
@@ -71,20 +30,55 @@
       apoio ? el('span', { class: 'kpi-apoio' }, apoio) : '');
   }
 
+  // ---------- Cartões de pessoas (afastados e apresentações) ----------
+  const LIMITE_CARTOES = 8;
+  const iniciais = nome => String(nome || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  function listaCartoes(itens, criar, vazioIcone, vazioTexto) {
+    if (!itens.length) return estadoVazio(vazioIcone, 'Nenhum registro encontrado', vazioTexto);
+    const caixa = el('div', { class: 'cartoes-lista' });
+    let mostrando = LIMITE_CARTOES;
+    function pintar() {
+      caixa.replaceChildren(el('div', { class: 'cartoes-grade' }, itens.slice(0, mostrando).map(criar)),
+        itens.length > mostrando ? el('button', { type: 'button', class: 'secundario ver-mais',
+          onclick: () => { mostrando = itens.length; pintar(); } }, 'Mostrar todos (' + itens.length + ')') : '');
+    }
+    pintar();
+    return caixa;
+  }
+  const dl = pares => el('dl', { class: 'detalhe' }, pares.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v === '' || v == null ? '—' : v)]));
+
+  function cartaoAfastado(p) {
+    const regs = p.registros || [];
+    const detalhe = () => modal(p.nome, dl([['CIM', p.cim], ['Cargo', p.cargo], ['Unidade', [p.batalhao, p.companhia].filter(Boolean).join(' / ')],
+      ['Dispensas', regs.length ? regs.map(x => x.sigla + ' ' + dataBR(x.dataInicio) + '–' + dataBR(x.dataTermino)).join('; ') : ''],
+      ['Sem retorno', p.semRetorno ? 'Sim' : 'Não']]));
+    return el('article', { class: 'cartao-pessoa' + (p.semRetorno ? ' sem-retorno' : '') },
+      el('div', { class: 'cartao-pessoa-topo' }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, iniciais(p.nome)),
+        el('div', { class: 'cartao-pessoa-id' }, el('strong', {}, p.nome), el('small', {}, [p.cargo, p.cim ? 'CIM ' + p.cim : ''].filter(Boolean).join(' · ')))),
+      el('ul', { class: 'cartao-pessoa-reg' },
+        regs.slice(0, 2).map(x => el('li', {}, icone('calendar', 13), x.sigla + ' · ' + dataBR(x.dataInicio) + ' a ' + dataBR(x.dataTermino))),
+        regs.length > 2 ? el('li', { class: 'mais' }, '+' + (regs.length - 2) + ' registro(s)') : ''),
+      el('div', { class: 'cartao-pessoa-rodape' },
+        p.semRetorno ? el('span', { class: 'selo s-atrasado' }, 'Sem retorno') : el('span', {}),
+        el('button', { type: 'button', class: 'secundario btn-detalhe', onclick: detalhe }, icone('olho', 15), 'Detalhes')));
+  }
+
+  function cartaoApresentacao(a) {
+    const detalhe = () => modal(a.nome, dl([['CIM', a.cim], ['Tipo', a.tipo], ['Término da dispensa', dataBR(a.dataTermino)],
+      ['Apresentação prevista', dataBR(a.dataPrevista)], ['Status', a.status]]));
+    return el('article', { class: 'cartao-pessoa' },
+      el('div', { class: 'cartao-pessoa-topo' }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, iniciais(a.nome)),
+        el('div', { class: 'cartao-pessoa-id' }, el('strong', {}, a.nome), el('small', {}, [a.tipo, a.cim ? 'CIM ' + a.cim : ''].filter(Boolean).join(' · ')))),
+      el('div', { class: 'cartao-datas' },
+        el('div', {}, el('span', {}, 'Término'), el('b', {}, dataBR(a.dataTermino) || '—')),
+        el('div', {}, el('span', {}, 'Prevista'), el('b', {}, dataBR(a.dataPrevista) || '—'))),
+      el('div', { class: 'cartao-pessoa-rodape' }, selo(a.status),
+        el('button', { type: 'button', class: 'secundario btn-detalhe', onclick: detalhe }, icone('olho', 15), 'Detalhes')));
+  }
+
   function listaApres(titulo, lista, classe) {
-    const conteudo = tabela(
-      ['Nome', 'CIM', 'Tipo', 'Término', 'Prevista', 'Status'],
-      lista.map(a => [
-        a.nome,
-        a.cim,
-        a.tipo,
-        dataBR(a.dataTermino),
-        dataBR(a.dataPrevista),
-        selo(a.status)
-      ]),
-      'Nenhum registro nesta categoria.'
-    );
-    return bloco(titulo, conteudo, 'lista-apresentacoes ' + (classe || ''), lista.length);
+    return bloco(titulo, listaCartoes(lista, cartaoApresentacao, 'userCheck', 'Não há apresentações nesta categoria.'),
+      'lista-apresentacoes ' + (classe || ''), lista.length);
   }
 
   function painelLimites(s) {
@@ -228,17 +222,9 @@
     return link;
   }
 
-  function linhaAlertaOS(i, consolidado) {
+  function linkAlertaOS(i, consolidado) {
     const abrir = () => { if (consolidado && i.idMissao) API.sessao.missao = i.idMissao; };     // abre o módulo já na missão do item
-    const link = el('a', { class: 'link-os', href: 'ordens.html#os=' + encodeURIComponent(i.idOs), onclick: abrir }, i.numeroOs);
-    const linha = [link];
-    if (consolidado) linha.push(i.missao || '—');
-    return linha.concat([
-      i.operacao, dataBR(i.data), i.origem, i.destino, i.tipo,
-      String(i.descricao || '').length > 90 ? String(i.descricao).slice(0, 89) + '…' : (i.descricao || '—'),
-      i.responsavel || '—', i.prazo ? dataBR(i.prazo) : '—',
-      el('span', { class: 'selo cor-' + (i.cor || 'cinza') }, i.situacao)
-    ]);
+    return el('a', { class: 'link-os', href: 'ordens.html#os=' + encodeURIComponent(i.idOs), onclick: abrir }, i.numeroOs);
   }
 
   function secaoAlertasOS(res, data) {
@@ -273,14 +259,9 @@
       cartaoOS('Resolvidas', numero(k.pendenciasResolvidasMes), 'ok', 'kpi-os-res', 'No mês da referência', ir('secao=pendencias&situacao=RESOLVIDA')));
 
     const itens = Array.isArray(d.itens) ? d.itens : [];
-    let tabelaAlertas;
-    if (!itens.length) {
-      tabelaAlertas = el('p', { class: 'estado-vazio' }, 'Nenhuma pendência operacional identificada.');
-    } else {
-      const cab = ['Nº OS'].concat(consolidado ? ['Missão'] : []).concat(
-        ['Operação', 'Data', 'Origem', 'Destino', 'Tipo de pendência', 'Descrição', 'Responsável', 'Prazo', 'Situação']);
-      tabelaAlertas = tabela(cab, itens.map(i => linhaAlertaOS(i, consolidado)), 'Nenhuma pendência operacional identificada.');
-    }
+    const tabelaAlertas = itens.length
+      ? el('div', { class: 'os-alertas' }, itens.map(i => cartaoAlerta(i, linkAlertaOS(i, consolidado))))
+      : estadoVazio('ok', 'Nenhuma pendência operacional identificada', 'Não há situações exigindo atenção neste momento.');
     const rodape = el('div', { class: 'os-dash-rodape' },
       el('span', {}, itens.length ? ('Exibindo ' + itens.length + ' de ' + numero(d.totalItens) + ' item(ns) que exigem atenção, em ordem de prioridade.') : ''),
       el('a', { href: 'ordens.html' }, 'Abrir módulo Ordens de Serviço →'));
@@ -293,7 +274,7 @@
         el('div', { class: 'os-dash-subtitulo' },
           el('span', { class: 'dado-legenda' }, consolidado ? 'Todas as missões ativas' : (d.missao || 'Missão selecionada')), seletor),
         kpis,
-        el('div', { class: 'os-dash-subtitulo' }, el('h3', {}, 'PENDÊNCIAS QUE EXIGEM ATENÇÃO')),
+        el('div', { class: 'os-dash-subtitulo' }, el('h3', {}, 'Pendências que exigem atenção')),
         tabelaAlertas, rodape));
     return corpo;
   }
@@ -306,8 +287,72 @@
     return secaoAlertasOS(res, data);
   }
 
+  // ---------- Visão gerencial de OS (dados reais; cacheada enquanto a página está aberta) ----------
+  const COR_OP = { FUTURA: 'azul', EM_ANDAMENTO: 'laranja', REALIZADA: 'verde', CANCELADA: 'cinza' };
+  const MES_ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  let visaoOSPromessa = null;
+  function carregarVisaoOS() {
+    if (!ctxPainel || !ctxPainel.pode('os.ver')) return Promise.resolve(null);
+    if (!visaoOSPromessa) {
+      visaoOSPromessa = Promise.all([API.chamar('os.painel', {}), API.chamar('os.opcoes'), listarTodasOS({}, 'data_desc')])
+        .then(([pn, opc, todas]) => ({ k: pn.indicadores, rotulos: (opc && opc.rotulos) || {}, todas }))
+        .catch(() => null);
+    }
+    return visaoOSPromessa;
+  }
+
+  function kpisGerenciais(v, ap) {
+    const lk = hash => 'ordens.html#' + hash;
+    const cards = [];
+    if (v) {
+      const k = v.k, t = v.todas;
+      cards.push(
+        cartaoOS('Total de Ordens de Serviço', numero(k.total), 'prancheta', 'kpi-verde', 'Cadastradas na missão', lk('secao=consulta')),
+        cartaoOS('OS em andamento', t.filter(o => o.operacional === 'EM_ANDAMENTO').length, 'andamento', 'kpi-laranja', 'Movimentação em execução', lk('secao=consulta&operacional=EM_ANDAMENTO')),
+        cartaoOS('Movimentações futuras', numero(k.futuras), 'calendarioRelogio', 'kpi-azul', 'Ainda não realizadas', lk('secao=consulta&operacional=FUTURA')),
+        cartaoOS('Movimentações realizadas', numero(k.realizadas), 'ok', 'kpi-verde', 'Concluídas', lk('secao=consulta&operacional=REALIZADA')),
+        cartaoOS('Pendências documentais', numero(k.documentacaoIncompleta), 'alerta', 'kpi-amarelo', 'Relatórios pendentes: ' + numero(k.relatoriosPendentes), lk('secao=consulta&documental=INCOMPLETA')),
+        cartaoOS('OS com documentação completa', t.filter(o => o.documental === 'COMPLETA').length, 'checkLista', 'kpi-verde', 'Sem pendência documental', lk('secao=consulta&documental=COMPLETA')));
+    }
+    cards.push(
+      cartaoOS('Apresentações pendentes', ap.pendentes.length, 'userCheck', 'kpi-laranja', 'Aguardando apresentação', 'apresentacoes.html'),
+      cartaoOS('Apresentações atrasadas', ap.atrasadas.length, 'relogio', 'kpi-vermelho', 'Prazo vencido', 'apresentacoes.html'));
+    return el('div', { class: 'dashboard-kpis kpis-gerenciais' }, cards);
+  }
+
+  function graficosOSHome(v) {
+    const rot = (tipo, k) => (v.rotulos[tipo] || {})[k] || k;
+    const contar = (lista, chave) => { const m = {}; lista.forEach(o => { const k = chave(o) || '—'; m[k] = (m[k] || 0) + 1; }); return m; };
+    const ir = hash => () => { location.href = 'ordens.html#' + hash; };
+    const barrasOp = Object.entries(contar(v.todas, o => o.operacional)).map(([k, n]) => ({
+      rotulo: rot('operacional', k), valor: n, cor: COR_OP[k] || 'cinza', onclick: ir('secao=consulta&operacional=' + encodeURIComponent(k)) }))
+      .sort((a, b) => b.valor - a.valor);
+    const barrasMod = Object.entries(contar(v.todas, o => o.modalidade)).map(([k, n]) => ({
+      rotulo: k, valor: n, cor: 'verde' })).sort((a, b) => b.valor - a.valor);
+    const meses = contar(v.todas.filter(o => o.data), o => String(o.data).slice(0, 7));
+    const chaves = Object.keys(meses).sort();
+    let pontos = [];
+    if (chaves.length) {
+      let [a, m] = chaves[0].split('-').map(Number);
+      const fim = chaves[chaves.length - 1];
+      for (let n = 0; n < 240; n++) {
+        const k = a + '-' + p2(m);
+        pontos.push({ rotulo: MES_ABREV[m - 1] + '/' + String(a).slice(2), valor: meses[k] || 0 });
+        if (k >= fim) break;
+        m++; if (m > 12) { m = 1; a++; }
+      }
+      pontos = pontos.slice(-12);
+    }
+    const painel = (t, c) => el('section', { class: 'painel' }, el('h3', {}, t), c);
+    return bloco('Ordens de Serviço · visão geral', el('div', { class: 'os-graficos' },
+      painel('Por situação operacional', graficoBarras(barrasOp, 'Não há ordens de serviço cadastradas.')),
+      painel('Por modalidade', graficoBarras(barrasMod, 'Não há ordens de serviço cadastradas.')),
+      painel('Evolução das movimentações', graficoEvolucao(pontos, 'Não há movimentações com data registrada.'))),
+    'secao-os secao-os-graficos');
+  }
+
   async function resumo(data) {
-    const [r, osRes] = await Promise.all([API.chamar('dashboard.resumo', data ? { data } : {}), buscarAlertasOS(data)]);
+    const [r, osRes, visao] = await Promise.all([API.chamar('dashboard.resumo', data ? { data } : {}), buscarAlertasOS(data), carregarVisaoOS()]);
     const s = r.situacao, ap = r.apresentacoes;
 
     const indicadores = el('div', { class: 'dashboard-kpis' },
@@ -318,18 +363,7 @@
       card('Contam no limite', s.contamNoLimite, 'scale', 'kpi-contam', 'Ocupação atual'),
       card('Vagas restantes', s.restanteLimite, 'userPlus', 'kpi-vagas', 'Disponibilidade do limite'));
 
-    const afastados = tabela(
-      ['Nome', 'CIM', 'Cargo', 'Unidade', 'Dispensas', 'Sem retorno'],
-      s.afastados.map(p => [
-        p.nome,
-        p.cim,
-        p.cargo,
-        [p.batalhao, p.companhia].filter(Boolean).join(' / '),
-        p.registros.map(x => x.sigla + ' ' + dataBR(x.dataInicio) + '–' + dataBR(x.dataTermino)).join('; '),
-        p.semRetorno ? el('span', { class: 'selo s-atrasado' }, 'Sim') : '—'
-      ]),
-      'Ninguém afastado nesta data.'
-    );
+    const afastados = listaCartoes(s.afastados, cartaoAfastado, 'userCheck', 'Ninguém afastado nesta data.');
 
     const aviso = el('div', { class: 'alerta dashboard-aviso' }, s.mensagem || 'Resumo atualizado.');
     const resumoTopo = el('div', { class: 'dashboard-resumo-topo' },
@@ -348,6 +382,10 @@
       resumoTopo,
       indicadores,
       aviso,
+      el('div', { class: 'dashboard-subtitulo' }, el('h3', {}, 'Ordens de Serviço e apresentações'),
+        el('span', {}, 'Indicadores calculados sobre os registros da missão selecionada.')),
+      kpisGerenciais(visao, ap),
+      visao ? graficosOSHome(visao) : '',
       painelLimites(s),
       graficos,
       afastadosSecao,
@@ -359,17 +397,18 @@
   }
 
   function detalheDia(iso, evs) {
-    modal('Afastados em ' + dataBR(iso), tabela(
-      ['Nome', 'CIM', 'Tipo', 'Período', 'Status'],
-      evs.map(e => [
-        e.nome,
-        e.cim,
-        e.sigla + (e.modalidade ? ' ' + e.modalidade : ''),
-        dataBR(e.dataInicio) + ' a ' + dataBR(e.dataFimExibida),
-        selo(e.status)
-      ]),
-      'Ninguém afastado.'
-    ));
+    modal('Afastados em ' + dataBR(iso), evs.length
+      ? el('div', { class: 'dia-detalhe-lista' }, evs.map(e => {
+        const cor = el('i', { class: 'dia-detalhe-cor', 'aria-hidden': 'true' });
+        cor.style.background = e.cor;
+        return el('article', { class: 'dia-detalhe-item' }, cor,
+          el('div', { class: 'dia-detalhe-corpo' },
+            el('strong', {}, e.nome),
+            el('small', {}, [e.cim ? 'CIM ' + e.cim : '', (e.sigla || '') + (e.modalidade ? ' ' + e.modalidade : '')].filter(x => x.trim()).join(' · ')),
+            el('span', { class: 'dia-detalhe-periodo' }, icone('calendar', 13), dataBR(e.dataInicio) + ' a ' + dataBR(e.dataFimExibida))),
+          selo(e.status));
+      }))
+      : estadoVazio('userCheck', 'Ninguém afastado', 'Não há dispensas registradas nesta data.'));
   }
 
   async function calendario(ano, mes) {
@@ -391,6 +430,11 @@
         c.setAttribute('title', e.nome || 'Afastamento');
         return c;
       });
+      const pills = evs.slice(0, 2).map(e => {
+        const t = el('span', { class: 'dia-pill', title: (e.nome || 'Afastamento') + (e.sigla ? ' · ' + e.sigla : '') }, e.nome || 'Afastamento');
+        t.style.borderLeftColor = e.cor;
+        return t;
+      });
       const fds = [0, 6].includes((prim + d - 1) % 7);
       const botao = el('button', {
         type: 'button',
@@ -400,20 +444,24 @@
       },
         el('b', { class: 'dia-numero' }, d),
         evs.length ? el('small', {}, evs.length + (evs.length === 1 ? ' afastado' : ' afastados')) : '',
+        el('span', { class: 'dia-pills' }, pills, evs.length > 2 ? el('em', { class: 'dia-mais' }, '+' + (evs.length - 2)) : ''),
         el('span', { class: 'dia-chips' }, chips,
           evs.length > 5 ? el('em', { class: 'dia-mais' }, '+' + (evs.length - 5)) : '')
       );
       celulas.push(botao);
     }
 
-    const leg = el('div', { class: 'legenda' }, Object.keys(r.cores).map(k => {
-      const c = el('i', { class: 'chip' });
-      c.style.background = r.cores[k];
-      return el('span', { class: 'legenda-item' }, c, k.replace('|', ' ').trim());
-    }));
+    const leg = el('div', { class: 'legenda-card' }, el('span', { class: 'legenda-titulo' }, 'Legenda'),
+      el('div', { class: 'legenda' }, Object.keys(r.cores).map(k => {
+        const c = el('i', { class: 'chip' });
+        c.style.background = r.cores[k];
+        return el('span', { class: 'legenda-item' }, c, k.replace('|', ' ').trim());
+      })));
 
     $('#calendario').replaceChildren(
-      el('h3', { class: 'cal-titulo' }, MESES[mes - 1] + ' de ' + ano),
+      el('div', { class: 'cal-cabecalho' },
+        el('h3', { class: 'cal-titulo' }, MESES[mes - 1] + ' de ' + ano),
+        el('span', { class: 'cal-resumo' }, r.eventos.length + (r.eventos.length === 1 ? ' registro no mês' : ' registros no mês'))),
       el('div', { class: 'cal' }, celulas),
       leg
     );
@@ -435,22 +483,23 @@
       onclick: () => executar(() => resumo(data.value))
     }, icone('search', 16), 'Consultar data');
 
-    const cal = el('button', {
-      class: 'secundario',
-      onclick: () => executar(() => calendario(Number(ano.value), Number(mes.value)))
-    }, 'Atualizar calendário');
+    const recarregar = () => executar(() => calendario(Number(ano.value), Number(mes.value)));
+    mes.addEventListener('change', recarregar);
+    ano.addEventListener('change', recarregar);
 
-    // Navegação entre meses
+    // Navegação entre meses e anos
     function irPara(a, m) {
       if (m < 1) { m = 12; a--; }
       if (m > 12) { m = 1; a++; }
       ano.value = a; mes.value = m;
       executar(() => calendario(a, m));
     }
-    const anterior = el('button', { class: 'secundario nav-mes', type: 'button', 'aria-label': 'Mês anterior', title: 'Mês anterior',
-      onclick: () => irPara(Number(ano.value), Number(mes.value) - 1) }, icone('left', 18));
-    const proximo = el('button', { class: 'secundario nav-mes', type: 'button', 'aria-label': 'Próximo mês', title: 'Próximo mês',
-      onclick: () => irPara(Number(ano.value), Number(mes.value) + 1) }, icone('right', 18));
+    const botaoNav = (rotuloAria, ic, aoClicar) => el('button', { class: 'secundario nav-mes', type: 'button', 'aria-label': rotuloAria,
+      title: rotuloAria, onclick: aoClicar }, icone(ic, 18));
+    const anoAnterior = botaoNav('Ano anterior', 'duploEsq', () => irPara(Number(ano.value) - 1, Number(mes.value)));
+    const anterior = botaoNav('Mês anterior', 'left', () => irPara(Number(ano.value), Number(mes.value) - 1));
+    const proximo = botaoNav('Próximo mês', 'right', () => irPara(Number(ano.value), Number(mes.value) + 1));
+    const anoProximo = botaoNav('Próximo ano', 'duploDir', () => irPara(Number(ano.value) + 1, Number(mes.value)));
     const hojeBtn = el('button', { class: 'secundario', type: 'button',
       onclick: () => irPara(anoAtual, mesAtual) }, 'Hoje');
 
@@ -460,12 +509,10 @@
         ir));
 
     const calendarioControles = el('div', { class: 'calendario-controles' },
-      anterior,
+      el('div', { class: 'cal-nav' }, anoAnterior, anterior, proximo, anoProximo),
       campo('Mês', mes),
       campo('Ano', ano),
-      proximo,
-      hojeBtn,
-      cal);
+      hojeBtn);
 
     $('#pagina').replaceChildren(
       el('div', { class: 'pagina-dashboard-cabecalho' },
