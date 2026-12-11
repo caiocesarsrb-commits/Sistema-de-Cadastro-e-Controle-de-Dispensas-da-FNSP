@@ -29,7 +29,8 @@
           ctx.ativa && aberta && ctx.pode('dispensas.editar') && el('button', { onclick: () => formulario(d) }, 'Editar'),
           ctx.ativa && aberta && ['DE', 'PDE'].includes(d.sigla) && ctx.pode('dispensas.criar') &&
             el('button', { class: 'secundario', onclick: () => formulario(null, d) }, 'Prorrogar'),
-          ctx.ativa && aberta && ctx.pode('dispensas.cancelar') && el('button', { class: 'perigo', onclick: () => cancelar(d) }, 'Cancelar')]];
+          ctx.ativa && aberta && ctx.pode('dispensas.cancelar') && el('button', { class: 'perigo', onclick: () => cancelar(d) }, 'Cancelar'),
+          ctx.ativa && d.status !== 'RETORNOU' && ctx.pode('dispensas.excluir') && el('button', { class: 'perigo', onclick: () => excluir(d) }, 'Excluir')]];
     });
     $('#tabela').replaceChildren(tabela(['Nome', 'CIM', 'Tipo', 'Início', 'Término', 'Dias', 'Apresentação', 'Status', 'Ações'], linhas));
     $('#paginacao').replaceChildren(
@@ -83,6 +84,26 @@
       await API.chamar('dispensas.cancelar', { id: d.id, motivo: motivo.value, confirmar: true }, { escrita: true });
       dlg.close(); avisar('Dispensa cancelada.'); await carregar();
     }, ok));
+  }
+
+  function excluir(d) {
+    const motivo = el('textarea', { rows: 3, maxlength: 300 });
+    const ok = el('button', { type: 'button', class: 'perigo' }, 'Excluir definitivamente');
+    const dlg = modal('Excluir dispensa de ' + d.nome,
+      el('div', {},
+        el('p', { class: 'alerta' }, 'Atenção: a exclusão é DEFINITIVA. A dispensa será apagada da lista (um backup automático é feito antes). ' +
+          'Se você só quer encerrar a dispensa, use "Cancelar".'),
+        el('p', {}, `${d.sigla}${d.modalidade ? ' ' + d.modalidade : ''} · ${dataBR(d.dataInicio)} a ${dataBR(d.dataTermino)} · CIM ${d.cim}`),
+        campo('Motivo da exclusão (mín. 5 caracteres)', motivo)),
+      ok);
+    ok.addEventListener('click', () => {
+      const m = motivo.value.trim();
+      if (m.length < 5) { avisar('Informe o motivo da exclusão (mínimo de 5 caracteres).', 'erro'); return; }
+      executar(async () => {
+        await API.chamar('dispensas.excluir', { id: d.id, motivo: m, confirmar: true }, { escrita: true, prazoMs: 180000 });
+        dlg.close(); avisar('Dispensa excluída.'); await carregar();
+      }, ok);
+    });
   }
 
   /** reg = dispensa para editar; base = dispensa original (prorrogação). */
