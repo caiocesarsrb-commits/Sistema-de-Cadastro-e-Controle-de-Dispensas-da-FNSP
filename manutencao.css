@@ -18,7 +18,7 @@
 /* Caixa de seleção na tabela do efetivo e nos cartões de OS */
 th.col-sel, td.col-sel { width: 34px; text-align: center; }
 .os-card-sel { flex-direction: row; align-items: center; gap: 6px; margin: 0 0 2px; color: #6b7b72; font-size: .7rem; font-weight: 700; cursor: pointer; }
-.os-card.selecionado { border-color: #8fb69b; background: #f6fbf8; }
+.os-card.selecionado, .os-item.selecionado { border-color: #8fb69b; background: #f6fbf8; }
 
 /* ---------- Janela ---------- */
 dialog.manut-dialog { width: min(900px, 96vw); }
@@ -80,3 +80,5 @@ dialog.manut-dialog { width: min(900px, 96vw); }
 
 /* Ícone + texto nos botões da janela */
 dialog.manut-dialog .acoes button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+
+.os-c-num .os-card-sel { align-self: flex-start; }

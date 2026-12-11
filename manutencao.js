@@ -12,13 +12,18 @@
 // ============================================================================
 (function () {
   'use strict';
-  const { el, campo, dataBR, avisar, modal, icone, ICONES } = APP;
+  const { el, campo, dataBR, avisar, modal } = APP;
+  const { icone, ICONES } = UI;   // UI vem do componentes.js (carregar antes deste arquivo)
   const PRAZO_MS = 360000;   // o servidor cria um backup completo antes: pode levar alguns minutos
   const MAX_GRUPOS = 20;
 
   // Ícones extras (Lucide), textos fixos.
-  ICONES.lixeira = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>';
-  ICONES.mover = '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>';
+  ICONES.lixeira = [['path', { d: 'M3 6h18' }], ['path', { d: 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6' }], ['path', { d: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }],
+    ['line', { x1: 10, x2: 10, y1: 11, y2: 17 }], ['line', { x1: 14, x2: 14, y1: 11, y2: 17 }]];
+  ICONES.mover = [['path', { d: 'm16 3 4 4-4 4' }], ['path', { d: 'M20 7H4' }], ['path', { d: 'm8 21-4-4 4-4' }], ['path', { d: 'M4 17h16' }]];
+  ICONES.bandeira = [['path', { d: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z' }], ['line', { x1: 4, x2: 4, y1: 22, y2: 15 }]];
+  ICONES.checkLista = [['path', { d: 'm3 17 2 2 4-4' }], ['path', { d: 'm3 7 2 2 4-4' }], ['path', { d: 'M13 6h8' }], ['path', { d: 'M13 12h8' }], ['path', { d: 'M13 18h8' }]];
+  if (!ICONES.olho) ICONES.olho = ICONES.eye;
 
   // ---------- Peças visuais ----------
   function kpis(pares) {

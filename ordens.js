@@ -6,6 +6,61 @@
   const p2 = n => String(n).padStart(2, '0');
   const ANEXO_MAX = 3000000;
 
+  // ---------- Apagar / mover OS (manutencao.js) ----------
+  const selOS = new Set();                 // ids marcados na lista (vale entre páginas)
+  let barraOS = null;
+  const podeMoverOS = () => ctx.ativa && ctx.pode('os.movimentar');
+  const podeApagarOS = () => ctx.ativa && ctx.pode('os.excluir');
+  function opcoesManutOS() {
+    const c = cache.cons;
+    return {
+      selecionados: [...selOS],
+      filtros: filtroCons,
+      encontrados: c ? c.lista.length : 0,
+      operacoes: (opc && opc.operacoes) || [],
+      depois: async () => {
+        selOS.clear();
+        try { opc = await API.chamar('os.opcoes'); } catch (e) { /* mantém as opções anteriores */ }
+        await atualizar();
+      }
+    };
+  }
+  function sincronizarCaixasOS() {
+    document.querySelectorAll('input[data-os-id]').forEach(c => {
+      c.checked = selOS.has(c.dataset.osId);
+      const it = c.closest('.os-item'); if (it) it.classList.toggle('selecionado', c.checked);
+    });
+    pintarBarraOS();
+  }
+  function pintarBarraOS() {
+    if (!barraOS) return;
+    if (!podeMoverOS() && !podeApagarOS()) { barraOS.hidden = true; return; }
+    const n = selOS.size;
+    barraOS.hidden = false;
+    barraOS.classList.toggle('tem-selecao', n > 0);
+    barraOS.replaceChildren(
+      el('span', { class: 'manut-contagem' }, icone('checkLista', 16), n ? n + ' OS marcada(s)' : 'Marque OS na lista ou use a pesquisa'),
+      cache.cons && cache.cons.lista.length ? el('button', { type: 'button', class: 'secundario', onclick: () => {
+        cache.cons.lista.forEach(x => selOS.add(String(x.id))); sincronizarCaixasOS(); } }, 'Marcar todas do resultado (' + cache.cons.lista.length + ')') : '',
+      n ? el('button', { type: 'button', class: 'secundario', onclick: () => { selOS.clear(); sincronizarCaixasOS(); } }, 'Limpar seleção') : '',
+      el('span', { class: 'manut-espaco' }),
+      podeMoverOS() && el('button', { type: 'button', class: 'secundario', onclick: () => executar(() => MANUT.moverOS(opcoesManutOS())) },
+        icone('mover', 16), 'Mover para outra missão'),
+      podeApagarOS() && el('button', { type: 'button', class: 'perigo', onclick: () => MANUT.apagarOS(opcoesManutOS()) },
+        icone('lixeira', 16), 'Apagar'));
+  }
+  function caixaOS(o) {
+    if (!podeMoverOS() && !podeApagarOS()) return '';
+    const c = el('input', { type: 'checkbox', 'data-os-id': String(o.id), 'aria-label': 'Selecionar OS ' + o.numeroOs });
+    c.checked = selOS.has(String(o.id));
+    c.addEventListener('change', () => {
+      if (c.checked) selOS.add(String(o.id)); else selOS.delete(String(o.id));
+      const it = c.closest('.os-item'); if (it) it.classList.toggle('selecionado', c.checked);
+      pintarBarraOS();
+    });
+    return el('label', { class: 'os-card-sel' }, c, 'Selecionar');
+  }
+
   let ctx, opc = null, secao = 'painel', dlgOS = null;
   let filtroCons = {}, ordCons = { campo: 'data', dir: 'desc' };
   let filtroPend = { situacao: 'ABERTAS' };
@@ -505,9 +560,9 @@
       const t = abrir ? 'Ocultar detalhes' : 'Mostrar detalhes';
       exp.setAttribute('aria-expanded', String(abrir)); exp.setAttribute('aria-label', t); exp.setAttribute('data-dica', t);
     });
-    return el('article', { class: 'os-item rail-' + cor },
+    return el('article', { class: 'os-item rail-' + cor + (selOS.has(String(o.id)) ? ' selecionado' : '') },
       el('div', { class: 'os-linha' },
-        el('div', { class: 'os-c os-c-num' }, el('button', { type: 'button', class: 'os-num', onclick: () => verOS(o.id) }, o.numeroOs),
+        el('div', { class: 'os-c os-c-num' }, caixaOS(o), el('button', { type: 'button', class: 'os-num', onclick: () => verOS(o.id) }, o.numeroOs),
           el('span', { class: 'os-meta' }, o.sei ? 'SEI ' + o.sei : 'Sem nº SEI')),
         el('div', { class: 'os-c os-c-op' }, el('strong', {}, o.operacao), el('span', { class: 'os-meta' }, o.modalidade)),
         el('div', { class: 'os-c os-c-trecho' }, el('span', { class: 'os-trecho' }, o.origem, icone('seta', 14), o.destino)),
@@ -555,6 +610,7 @@
       const dados = await carregarLista('cons', 'os.listar', { filtros: filtroCons, ordem: 'data_desc' }, 'ordens');
       total.replaceChildren(el('strong', {}, UI.fmt(dados.lista.length)), ' ordem(ns) de serviço encontrada(s)');
       lista.mostrar(ordenar(dados.lista, ordCons));
+      sincronizarCaixasOS();
     }
     const f = cartaoFiltros({ id: 'cons', valores: filtroCons,
       principais: [
@@ -572,14 +628,16 @@
         campo('Situação administrativa', sel('administrativa', Object.entries(opc.rotulos.administrativa))),
         campo('Pendências', sel('pendencia', [['ABERTAS', 'Com pendência aberta'], ['ATRASADAS', 'Com pendência atrasada']]))],
       extras: [el('datalist', { id: 'dl-cons-cid' }, opc.cidades.map(v => el('option', { value: v })))],
-      aoAplicar: v => { filtroCons = v; executar(carregar); },
-      aoLimpar: () => { filtroCons = {}; executar(carregar); } });
+      aoAplicar: v => { filtroCons = v; selOS.clear(); executar(carregar); },
+      aoLimpar: () => { filtroCons = {}; selOS.clear(); executar(carregar); } });
+    barraOS = el('div', { class: 'manut-barra os-no-print', hidden: true });
 
     $('#os-conteudo').replaceChildren(
       cabSecao('Consultar ordens de serviço', 'Pesquise, ordene e abra cada OS. Os filtros continuam aplicados ao trocar de página.'),
       f,
       el('div', { class: 'os-barra os-no-print' }, total,
         el('div', { class: 'os-ordenar' }, el('label', {}, 'Ordenar por', selCampo), btnDir)),
+      barraOS,
       lista.alvo);
     await carregar();
   };

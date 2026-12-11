@@ -1,6 +1,7 @@
 (function () {
   'use strict';
-  const { $, el, ROTULOS, CAMPOS, DATAS, exibir, avisar, executar, modal, iniciarPagina, carregarScript, icone } = APP;
+  const { $, el, ROTULOS, CAMPOS, DATAS, exibir, avisar, executar, modal, iniciarPagina, carregarScript } = APP;
+  const { icone } = UI;   // ícones do componentes.js
   const FILTROS = ['SITUACAO', 'CARGO', 'ORGAO', 'UF', 'BATALHÃO', 'COMPANHIA', 'PELOTAO_1', 'PELOTAO_2', 'EQUIPE', 'CIDADE'];
   const SENSIVEIS = ['CPF', 'TELEFONE', 'CNH'];
   let ctx, filtrosAplicados = {}, pagina = 1;
