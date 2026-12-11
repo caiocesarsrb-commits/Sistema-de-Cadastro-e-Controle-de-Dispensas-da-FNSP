@@ -1,21 +1,17 @@
 (function () {
   'use strict';
-  const { $, el, campo, tabela, dataBR, hojeISO, avisar, executar, modal, iniciarPagina, carregarScript,
-    icone, estadoVazio, paginador, graficoBarras, graficoEvolucao } = APP;
-  const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-  const SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const { $, el, campo, tabela, dataBR, hojeISO, avisar, executar, modal, iniciarPagina, carregarScript } = APP;
+  const { icone, botaoIcone } = UI;
+  const MESES = UI.MESES;
   const p2 = n => String(n).padStart(2, '0');
   const ANEXO_MAX = 3000000;
 
   let ctx, opc = null, secao = 'painel', dlgOS = null;
-  let filtroCons = {}, pagCons = 1, porPagCons = 10, ordemCons = 'data_desc', avancadoAberto = false;
-  let filtroPend = { situacao: 'ABERTAS' }, pagPend = 1, porPagPend = 10;
-  let filtroDoc = { documental: 'INCOMPLETA' }, pagDoc = 1, porPagDoc = 10;
+  let filtroCons = {}, ordCons = { campo: 'data', dir: 'desc' };
+  let filtroPend = { situacao: 'ABERTAS' };
+  let filtroDoc = { documental: 'INCOMPLETA' };
   let calAno = 0, calMes = 0, calOperacao = '';
   let relUltimo = null;
-  // Seleção para apagar / mover OS (MANUTENCAO_DADOS.gs). Vale entre páginas; nova pesquisa limpa.
-  const selOS = new Set();
-  let consEncontradas = 0, aoMudarSelecao = null;
 
   // ---------- Utilitários ----------
   const COR_OP = { FUTURA: 'azul', EM_ANDAMENTO: 'laranja', REALIZADA: 'verde', CANCELADA: 'cinza' };
@@ -44,27 +40,86 @@
   function preencher(form, valores) {
     Object.keys(valores || {}).forEach(k => { if (form.elements[k]) form.elements[k].value = valores[k]; });
   }
-  /** O servidor pagina com tamanho fixo; aqui buscamos todas as páginas e a paginação visual (10/15/20/50) é feita na tela. */
-  async function buscarTodas(rota, dados, chave) {
-    const todas = [];
-    let pagina = 1, paginas = 1;
-    do {
-      const r = await API.chamar(rota, Object.assign({}, dados, { pagina }));
-      (r[chave] || []).forEach(x => todas.push(x));
-      paginas = r.paginas || 1;
-      pagina = (r.pagina || pagina) + 1;
-    } while (pagina <= paginas && pagina <= 100);
-    return todas;
+  // Tamanho de página por lista (10, 15, 20 ou 50), lembrado neste navegador.
+  const TAM = {};
+  const tamanho = k => TAM[k] || (TAM[k] = UI.tamanhoSalvo('os_' + k));
+  const cache = {};
+  const limparCaches = () => Object.keys(cache).forEach(k => delete cache[k]);
+
+  /** Busca todas as páginas do servidor uma única vez por conjunto de filtros; a paginação da tela é feita sobre esse resultado. */
+  async function carregarLista(chave, rota, payload, chaveLista) {
+    const k = JSON.stringify([rota, payload]);
+    if (!cache[chave] || cache[chave].k !== k) cache[chave] = Object.assign({ k }, await UI.buscarTodas(rota, payload, chaveLista));
+    return cache[chave];
   }
-  const acoesFiltro = rotuloBotao => el('div', { class: 'filtros-acoes' },
-    el('button', { type: 'submit' }, icone('search', 16), rotuloBotao || 'Pesquisar'),
-    el('button', { type: 'reset', class: 'secundario' }, 'Limpar'));
-  /** Recorta a página atual de uma lista e garante que o número da página é válido. */
-  function recortar(lista, pagina, porPagina) {
-    const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
-    const pag = Math.min(Math.max(1, pagina), paginas);
-    return { pagina: pag, itens: lista.slice((pag - 1) * porPagina, pag * porPagina) };
+
+  /** Paginação na tela: mantém os filtros, mostra "Exibindo a–b de N" e permite 10/15/20/50 por página. */
+  function paginador(chave, nome, desenhar) {
+    const e = { pagina: 1, itens: [], alvo: el('div', { class: 'os-alvo' }) };
+    e.mostrar = itens => {
+      if (itens) e.itens = itens;
+      const tam = tamanho(chave), total = e.itens.length, paginas = Math.max(1, Math.ceil(total / tam));
+      e.pagina = Math.min(Math.max(1, e.pagina), paginas);
+      e.alvo.replaceChildren(desenhar(e.itens.slice((e.pagina - 1) * tam, e.pagina * tam), e),
+        UI.paginacao({ total, pagina: e.pagina, tamanho: tam, nome,
+          ir: p => { e.pagina = p; e.mostrar(); e.alvo.scrollIntoView({ block: 'start' }); },
+          mudarTamanho: t => { TAM[chave] = t; UI.salvarTamanho('os_' + chave, t); e.pagina = 1; e.mostrar(); } }));
+    };
+    return e;
   }
+
+  /** Card de filtros: principais sempre visíveis, avançados recolhíveis e chips dos filtros ativos. */
+  function cartaoFiltros(cfg) {
+    const principais = el('div', { class: 'filtros-grade' }, cfg.principais);
+    const temAv = cfg.avancados && cfg.avancados.length;
+    const avancados = temAv ? el('div', { class: 'filtros-grade filtros-avancados', id: 'fa-' + cfg.id, hidden: true }, cfg.avancados) : null;
+    const contagem = el('span', { class: 'filtros-contagem', hidden: true });
+    const toggle = temAv
+      ? el('button', { type: 'button', class: 'filtros-toggle', 'aria-expanded': 'false', 'aria-controls': 'fa-' + cfg.id },
+        icone('filtro', 16), 'Filtros avançados', contagem, el('span', { class: 'chevron' }, icone('down', 16)))
+      : el('span', {});
+    const ativos = el('div', { class: 'filtros-ativos', 'aria-live': 'polite' });
+    const form = el('form', { class: 'filtros-card os-no-print' }, principais, avancados || '',
+      el('div', { class: 'filtros-acoes' }, toggle,
+        el('div', { class: 'filtros-acoes-dir' },
+          el('button', { type: 'reset', class: 'secundario' }, icone('x', 16), 'Limpar'),
+          el('button', { type: 'submit' }, icone('search', 16), 'Pesquisar'))),
+      ativos, cfg.extras || []);
+    const nomesAv = avancados ? [...avancados.querySelectorAll('[name]')].map(n => n.name) : [];
+    const abrir = v => { if (!avancados) return; avancados.hidden = !v; toggle.setAttribute('aria-expanded', String(v)); };
+    if (avancados) toggle.addEventListener('click', () => abrir(avancados.hidden));
+    const rotuloCampo = n => { const c = form.elements[n], l = c && c.closest && c.closest('label'); return l && l.firstChild ? l.firstChild.textContent.trim() : n; };
+    const textoValor = (n, v) => {
+      const c = form.elements[n];
+      if (c && c.tagName === 'SELECT') { const o = [...c.options].find(x => x.value === v); return o ? o.textContent : v; }
+      if (c && c.type === 'date') return dataBR(v);
+      if (c && c.type === 'month') return v.slice(5) + '/' + v.slice(0, 4);
+      return v;
+    };
+    function desenhar(v) {
+      ativos.replaceChildren(...Object.keys(v).filter(k => form.elements[k]).map(k => el('span', { class: 'chip-filtro' },
+        el('span', {}, rotuloCampo(k) + ': ', el('b', {}, textoValor(k, v[k]))),
+        el('button', { type: 'button', class: 'chip-filtro-x', 'aria-label': 'Remover filtro ' + rotuloCampo(k),
+          onclick: () => { form.elements[k].value = ''; form.requestSubmit(); } }, icone('x', 12)))));
+      const n = nomesAv.filter(k => v[k]).length;
+      contagem.textContent = String(n); contagem.hidden = !n;
+      if (n && avancados.hidden) abrir(true);
+    }
+    preencher(form, cfg.valores);
+    desenhar(Object.keys(cfg.valores || {}).reduce((o, k) => { if (cfg.valores[k]) o[k] = cfg.valores[k]; return o; }, {}));
+    form.addEventListener('submit', ev => { ev.preventDefault(); const v = lerForm(form); desenhar(v); cfg.aoAplicar(v); });
+    form.addEventListener('reset', () => setTimeout(() => { desenhar({}); cfg.aoLimpar(); }));
+    return form;
+  }
+
+  /** Botões Limpar / Pesquisar para formulários simples. */
+  const botoesFiltro = txt => el('div', { class: 'filtros-acoes' }, el('span', {}),
+    el('div', { class: 'filtros-acoes-dir' }, el('button', { type: 'reset', class: 'secundario' }, icone('x', 16), 'Limpar'),
+      el('button', { type: 'submit' }, icone('search', 16), txt || 'Pesquisar')));
+
+  const cabSecao = (titulo, texto, acoes) => el('div', { class: 'os-sec-cab' },
+    el('div', {}, el('h2', {}, titulo), texto ? el('p', {}, texto) : ''), acoes ? el('div', { class: 'botoes-linha' }, acoes) : '');
+
   function baixar(nome, conteudo, tipo) {
     const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
     const a = document.createElement('a'); a.href = url; a.download = nome;
@@ -72,40 +127,40 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
   const pode = p => ctx.ativa && ctx.pode(p);
-  const podeManutOS = () => pode('os.excluir') || pode('os.movimentar');
 
   // ---------- Navegação entre seções ----------
   const SECOES = [
-    ['painel', 'Painel de OS', () => ctx.pode('os.ver')],
-    ['cadastrar', 'Cadastrar OS', () => pode('os.editar')],
-    ['consulta', 'Consultar OS', () => ctx.pode('os.ver')],
-    ['pendencias', 'Controle de pendências', () => ctx.pode('os.ver')],
-    ['documentacao', 'Controle de documentação', () => ctx.pode('os.ver')],
-    ['calendario', 'Calendário operacional', () => ctx.pode('os.ver')],
-    ['relatorios', 'Relatórios', () => ctx.pode('os.ver')],
-    ['historico', 'Histórico de alterações', () => ctx.pode('os.ver')],
-    ['importar', 'Importar planilha', () => pode('os.importar')]
+    ['painel', 'Painel de OS', () => ctx.pode('os.ver'), 'dash'],
+    ['cadastrar', 'Cadastrar OS', () => pode('os.editar'), 'arquivoMais'],
+    ['consulta', 'Consultar OS', () => ctx.pode('os.ver'), 'search'],
+    ['pendencias', 'Controle de pendências', () => ctx.pode('os.ver'), 'alerta'],
+    ['documentacao', 'Controle de documentação', () => ctx.pode('os.ver'), 'arquivoOk'],
+    ['calendario', 'Calendário operacional', () => ctx.pode('os.ver'), 'calendar'],
+    ['relatorios', 'Relatórios', () => ctx.pode('os.ver'), 'grafico'],
+    ['historico', 'Histórico de alterações', () => ctx.pode('os.ver'), 'historico'],
+    ['importar', 'Importar planilha', () => pode('os.importar'), 'upload']
   ];
   const SEC = {};
-  const ICONE_ABA = { painel: 'dash', cadastrar: 'maisCirculo', consulta: 'search', pendencias: 'alerta', documentacao: 'checkLista',
-    calendario: 'calendar', relatorios: 'grafico', historico: 'historico', importar: 'enviar' };
 
   function desenharAbas() {
     $('#os-abas').replaceChildren(...SECOES.filter(s => s[2]()).map(s =>
       el('button', { type: 'button', class: 'aba' + (s[0] === secao ? ' ativa' : ''), role: 'tab',
-        'aria-selected': String(s[0] === secao), onclick: () => mostrar(s[0]) }, icone(ICONE_ABA[s[0]], 16), s[1])));
+        'aria-selected': String(s[0] === secao), onclick: () => mostrar(s[0]) }, icone(s[3], 16), s[1])));
+    const ativa = $('#os-abas .aba.ativa');
+    if (ativa && ativa.scrollIntoView) ativa.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   async function mostrar(id) {
     secao = id;
+    limparCaches();
     try { history.replaceState(null, '', '#secao=' + id); } catch (e) { /* sem histórico */ }
     desenharAbas();
     await executar(() => SEC[id]());
   }
   const atualizar = () => mostrar(secao);
   const irPara = (id, filtros) => {
-    if (id === 'consulta') { filtroCons = filtros || {}; pagCons = 1; }
-    if (id === 'pendencias') { filtroPend = Object.assign({ situacao: 'ABERTAS' }, filtros || {}); pagPend = 1; }
-    if (id === 'documentacao') { filtroDoc = filtros || {}; pagDoc = 1; }
+    if (id === 'consulta') { filtroCons = filtros || {}; }
+    if (id === 'pendencias') { filtroPend = Object.assign({ situacao: 'ABERTAS' }, filtros || {}); }
+    if (id === 'documentacao') { filtroDoc = filtros || {}; }
     return mostrar(id);
   };
   const verOS = id => executar(() => abrirOS(id));
@@ -187,13 +242,11 @@
 
     const pendLinhas = r.pendencias.map(p => [p.tipo, el('span', { class: 'quebra' }, p.descricao), p.responsavel || '—', dt(p.prazo),
       seloCor(p.situacao, p.cor), p.providencia || '—',
-      pode('os.pendencias') && el('button', { class: 'secundario', onclick: () => tratarPendencia(p, o) },
-        p.aberta ? 'Tratar' : 'Reabrir')]);
+      pode('os.pendencias') && botaoIcone(p.aberta ? 'chave' : 'desfazer', p.aberta ? 'Tratar pendência' : 'Reabrir pendência', () => tratarPendencia(p, o))]);
     const docLinhas = r.documentos.map(d => [d.tipo === 'RELATORIO_EMBARQUE' ? 'Relatório de embarque' : 'Outro documento',
       d.identificacao || '—', seloCor(rotulo('relatorio', d.status), COR_REL[d.status]), d.nomeArquivo || '—',
-      (d.dataInclusao || '—') + (d.usuarioInclusao ? ' · CIM ' + d.usuarioInclusao : ''), [
-        d.temArquivo && el('button', { class: 'secundario', onclick: () => executar(() => baixarDoc(d)) }, 'Baixar'),
-        pode('os.documentos') && el('button', { class: 'secundario', onclick: () => docModal(o, d) }, 'Atualizar')]]);
+      (d.dataInclusao || '—') + (d.usuarioInclusao ? ' · CIM ' + d.usuarioInclusao : ''), el('div', { class: 'botoes-linha' }, d.temArquivo && botaoIcone('download', 'Baixar arquivo', () => executar(() => baixarDoc(d))),
+        pode('os.documentos') && botaoIcone('pencil', 'Atualizar documento', () => docModal(o, d)))]);
     const histLinhas = r.historico.map(h => [h.dataHora, 'CIM ' + h.usuario, h.acao, el('span', { class: 'quebra' }, resumir(h.detalhe, 300))]);
 
     const conteudo = el('div', {},
@@ -201,18 +254,18 @@
       el('dl', { class: 'detalhe' }, dl.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v === '' || v == null ? '—' : String(v))])),
       el('div', { class: 'os-bloco' }, el('h3', {}, 'Pendências (' + r.pendencias.length + ')'),
         tab(['Tipo', 'Descrição', 'Responsável', 'Prazo', 'Situação', 'Providência', 'Ações'], pendLinhas, 'Nenhuma pendência registrada.'),
-        pode('os.pendencias') && el('button', { class: 'secundario', onclick: () => novaPendencia(o) }, 'Nova pendência')),
+        pode('os.pendencias') && UI.botao('mais', 'Nova pendência', () => novaPendencia(o), 'secundario')),
       el('div', { class: 'os-bloco' }, el('h3', {}, 'Relatório de embarque e documentos (' + r.documentos.length + ')'),
         tab(['Tipo', 'Identificação', 'Situação', 'Arquivo', 'Inclusão', 'Ações'], docLinhas, 'Nenhum documento registrado.'),
-        pode('os.documentos') && el('button', { class: 'secundario', onclick: () => docModal(o, null) }, 'Registrar relatório / anexar documento')),
+        pode('os.documentos') && UI.botao('clipe', 'Registrar relatório / anexar documento', () => docModal(o, null), 'secundario')),
       el('div', { class: 'os-bloco' }, el('h3', {}, 'Histórico da OS'),
         tab(['Data/hora', 'Usuário', 'Ação', 'Detalhe'], histLinhas, 'Sem histórico.')));
 
     const cancelada = o.operacional === 'CANCELADA';
     const acoes = [
-      pode('os.editar') && el('button', { onclick: () => executar(() => editarOS(o.id)) }, 'Editar'),
-      pode('os.cancelar') && el('button', { class: cancelada ? 'secundario' : 'perigo', onclick: () => cancelarOS(o, cancelada) },
-        cancelada ? 'Reativar movimentação' : 'Cancelar movimentação')];
+      pode('os.editar') && UI.botao('pencil', 'Editar', () => executar(() => editarOS(o.id))),
+      pode('os.cancelar') && UI.botao(cancelada ? 'desfazer' : 'cancelar', cancelada ? 'Reativar movimentação' : 'Cancelar movimentação',
+        () => cancelarOS(o, cancelada), cancelada ? 'secundario' : 'perigo')];
     if (dlgOS && dlgOS.open) dlgOS.close();
     dlgOS = modal('OS ' + o.numeroOs + ' · ' + o.operacao, conteudo, acoes);
     dlgOS.classList.add('os-detalhe-larga');
@@ -338,83 +391,67 @@
     baixar(r.nome, u8, r.tipo);
   }
 
-  // ---------- Alertas (Painel e Pendências) em cartões ----------
+  // ---------- Tabela de alertas (Painel e Pendências) ----------
   function tabelaAlertas(itens) {
-    if (!itens.length) return estadoVazio('ok', 'Nenhuma pendência operacional identificada', 'Não há situações exigindo atenção neste momento.');
-    return el('div', { class: 'os-alertas' }, itens.map(i => APP.cartaoAlerta(i, linkOS(i.idOs, i.numeroOs))));
+    if (!itens.length) return UI.vazio('Nenhuma pendência operacional identificada', 'ok', 'Nada exige atenção no momento.');
+    return el('div', { class: 'os-alertas' }, itens.map(i => el('article', { class: 'os-alerta cor-' + (i.cor || 'cinza') },
+      el('div', {}, seloCor(i.situacao, i.cor), el('span', { class: 'os-meta' }, i.tipo)),
+      el('div', {}, linkOS(i.idOs, i.numeroOs), el('span', { class: 'os-meta' }, dt(i.data))),
+      el('div', {}, el('strong', {}, i.operacao), el('span', { class: 'os-meta' }, i.origem + ' → ' + i.destino)),
+      el('div', {}, el('span', {}, resumir(i.descricao, 110) || '—')),
+      el('div', {}, el('span', {}, i.responsavel || 'Sem responsável'), el('span', { class: 'os-meta' }, 'Prazo: ' + dt(i.prazo))))));
   }
 
   // ---------- 1. Painel ----------
-  const MES_ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const contar = (lista, chave) => { const m = {}; lista.forEach(o => { const k = chave(o) || '—'; m[k] = (m[k] || 0) + 1; }); return m; };
-  const maiorPrimeiro = (a, b) => b.valor - a.valor;
-
-  /** Gráficos calculados somente sobre as OS reais da missão (nenhum dado é inventado). */
-  function graficosOS(todas) {
-    const barrasOp = Object.entries(contar(todas, o => o.operacional)).map(([k, v]) => ({
-      rotulo: rotulo('operacional', k), valor: v, cor: COR_OP[k] || 'cinza', onclick: () => irPara('consulta', { operacional: k }) })).sort(maiorPrimeiro);
-    const barrasMod = Object.entries(contar(todas, o => o.modalidade)).map(([k, v]) => ({
-      rotulo: k, valor: v, cor: 'verde', onclick: () => irPara('consulta', { modalidade: k }) })).sort(maiorPrimeiro);
-    const barrasDoc = Object.entries(contar(todas, o => o.documental)).map(([k, v]) => ({
-      rotulo: rotulo('documental', k), valor: v, cor: COR_DOC[k] || 'cinza', onclick: () => irPara('consulta', { documental: k }) })).sort(maiorPrimeiro);
-    const meses = contar(todas.filter(o => o.data), o => String(o.data).slice(0, 7));
-    const chaves = Object.keys(meses).sort();
-    let pontos = [];
-    if (chaves.length) {
-      let [a, m] = chaves[0].split('-').map(Number);
-      const fim = chaves[chaves.length - 1];
-      for (let n = 0; n < 240; n++) {
-        const k = a + '-' + p2(m);
-        pontos.push({ rotulo: MES_ABREV[m - 1] + '/' + String(a).slice(2), valor: meses[k] || 0 });
-        if (k >= fim) break;
-        m++; if (m > 12) { m = 1; a++; }
-      }
-      pontos = pontos.slice(-12);
-    }
-    const bloco = (t, conteudo) => el('section', { class: 'painel' }, el('h3', {}, t), conteudo);
-    return el('div', { class: 'os-graficos' },
-      bloco('OS por situação operacional', graficoBarras(barrasOp, 'Não há ordens de serviço cadastradas.')),
-      bloco('OS por modalidade', graficoBarras(barrasMod, 'Não há ordens de serviço cadastradas.')),
-      bloco('Evolução das movimentações por mês', graficoEvolucao(pontos, 'Não há movimentações com data registrada.')),
-      bloco('Situação documental', graficoBarras(barrasDoc, 'Não há ordens de serviço cadastradas.')));
-  }
-
   SEC.painel = async function () {
     const [r, todas] = await Promise.all([API.chamar('os.painel', {}),
-      buscarTodas('os.listar', { filtros: {}, ordem: 'data_desc' }, 'ordens').catch(() => null)]);
+      UI.buscarTodas('os.listar', { filtros: {}, ordem: 'data_desc' }, 'ordens').catch(() => null)]);
     const k = r.indicadores, mes = r.hoje.slice(0, 7);
-    const card = (t, v, cor, ir, ic, apoio) => el('button', { type: 'button', class: 'os-kpi k-' + cor, onclick: () => ir() },
-      el('span', { class: 'os-kpi-topo' }, el('span', { class: 'os-kpi-ico', 'aria-hidden': 'true' }, icone(ic, 17)), t),
-      el('strong', {}, String(v || 0)), apoio ? el('small', {}, apoio) : '');
-    const emAndamento = todas ? todas.filter(o => o.operacional === 'EM_ANDAMENTO').length : null;
-    const docCompleta = todas ? todas.filter(o => o.documental === 'COMPLETA').length : null;
+    const est = todas ? UI.estatisticasOS(todas.lista) : null;
+    const kp = (t, v, ic, cor, ir, apoio) => UI.kpi(t, v, ic, cor, apoio, ir);
+    const semDados = () => UI.vazio('Não foi possível calcular', 'grafico', 'Os indicadores acima continuam válidos.');
+    const rop = opc.rotulos.operacional, rdoc = opc.rotulos.documental;
+
+    const grafOperacional = est ? UI.barras(Object.keys(rop).map(c => ({ rotulo: rop[c], valor: est.op[c] || 0, cor: COR_OP[c] || 'cinza',
+      onclick: () => irPara('consulta', { operacional: c }) })), { vazio: 'Nenhuma OS cadastrada' }) : semDados();
+    const grafDocumental = est ? UI.rosca(Object.keys(rdoc).map(c => ({ rotulo: rdoc[c], valor: est.doc[c] || 0, cor: COR_DOC[c] || 'cinza',
+      onclick: () => irPara('consulta', { documental: c }) })), { centro: 'OS', vazio: 'Nenhuma OS cadastrada' }) : semDados();
+    const grafModalidade = est ? UI.barras(Object.entries(est.mod).sort((a, b) => b[1] - a[1]).map(([m, n]) => ({ rotulo: m, valor: n, cor: 'verde',
+      onclick: () => irPara('consulta', { modalidade: m }) })), { vazio: 'Nenhuma OS cadastrada' }) : semDados();
+    const grafEvolucao = est ? UI.colunas(UI.serieMensal(est.mes, r.hoje), { destaque: mes,
+      onclick: s => irPara('consulta', { mes: s.chave }), vazio: 'Nenhuma movimentação com data registrada' }) : semDados();
+
     $('#os-conteudo').replaceChildren(
-      el('p', { class: 'os-subtitulo' }, 'Indicadores calculados sobre os registros da missão selecionada. Clique em um indicador para ver a relação.'),
-      el('div', { class: 'os-kpis' },
-        card('Total de OS cadastradas', k.total, 'verde', () => irPara('consulta', {}), 'prancheta'),
-        card('OS registradas no mês', k.noMes, 'verde', () => irPara('consulta', { mes }), 'calendar', 'Mês de ' + MESES[Number(mes.slice(5)) - 1]),
-        emAndamento === null ? '' : card('OS em andamento', emAndamento, 'laranja', () => irPara('consulta', { operacional: 'EM_ANDAMENTO' }), 'andamento'),
-        card('Movimentações futuras', k.futuras, 'azul', () => irPara('consulta', { operacional: 'FUTURA' }), 'calendarioRelogio'),
-        card('Movimentações realizadas', k.realizadas, 'verde', () => irPara('consulta', { operacional: 'REALIZADA' }), 'ok'),
-        card('Relatórios de embarque pendentes', k.relatoriosPendentes, 'laranja', () => irPara('consulta', { documental: 'RELATORIO_PENDENTE' }), 'arquivo'),
-        card('Documentação incompleta', k.documentacaoIncompleta, 'amarelo', () => irPara('consulta', { documental: 'INCOMPLETA' }), 'alerta'),
-        docCompleta === null ? '' : card('OS com documentação completa', docCompleta, 'verde', () => irPara('consulta', { documental: 'COMPLETA' }), 'checkLista'),
-        card('Pendências administrativas em aberto', k.pendenciasAbertas, 'laranja', () => irPara('pendencias', { situacao: 'ABERTAS' }), 'relogio',
+      cabSecao('Painel de Ordens de Serviço', 'Indicadores calculados sobre os registros da missão selecionada. Clique em um indicador ou gráfico para ver a relação.'),
+      el('div', { class: 'os-grade-kpis' },
+        kp('Total de OS cadastradas', k.total, 'prancheta', 'verde', () => irPara('consulta', {})),
+        kp('OS em andamento', est ? (est.op.EM_ANDAMENTO || 0) : null, 'andamento', 'laranja', () => irPara('consulta', { operacional: 'EM_ANDAMENTO' })),
+        kp('Movimentações futuras', k.futuras, 'calendar', 'azul', () => irPara('consulta', { operacional: 'FUTURA' })),
+        kp('Movimentações realizadas', k.realizadas, 'ok', 'verde', () => irPara('consulta', { operacional: 'REALIZADA' })),
+        kp('OS registradas no mês', k.noMes, 'calendar', 'cinza', () => irPara('consulta', { mes }), 'Mês de ' + MESES[Number(mes.slice(5)) - 1]),
+        kp('Relatórios de embarque pendentes', k.relatoriosPendentes, 'arquivo', 'laranja', () => irPara('consulta', { documental: 'RELATORIO_PENDENTE' })),
+        kp('Documentação incompleta', k.documentacaoIncompleta, 'alerta', 'amarelo', () => irPara('consulta', { documental: 'INCOMPLETA' })),
+        kp('Documentação completa', est ? (est.doc.COMPLETA || 0) : null, 'arquivoOk', 'verde', () => irPara('consulta', { documental: 'COMPLETA' })),
+        kp('Pendências administrativas em aberto', k.pendenciasAbertas, 'prancheta', 'laranja', () => irPara('pendencias', { situacao: 'ABERTAS' }),
           k.pendenciasProximas ? k.pendenciasProximas + ' próxima(s) do vencimento' : ''),
-        card('Pendências atrasadas', k.pendenciasAtrasadas, 'vermelho', () => irPara('pendencias', { situacao: 'ATRASADAS' }), 'alerta')),
-      todas ? graficosOS(todas) : '',
-      el('h2', { class: 'os-secao-titulo' }, 'Alertas operacionais'),
-      el('p', { class: 'os-resumo-linha' }, r.totalAlertas
-        ? `${r.totalAlertas} situação(ões) exigem atenção` + (r.totalAlertas > r.alertas.length ? ' (exibindo as ' + r.alertas.length + ' mais urgentes).' : '.')
-        : ''),
-      tabelaAlertas(r.alertas));
+        kp('Pendências atrasadas', k.pendenciasAtrasadas, 'relogio', 'vermelho', () => irPara('pendencias', { situacao: 'ATRASADAS' }))),
+      el('div', { class: 'os-grade-2' },
+        UI.cartao('OS por situação operacional', grafOperacional, { icone: 'andamento' }),
+        UI.cartao('Situação documental', grafDocumental, { icone: 'arquivoOk' }),
+        UI.cartao('OS por modalidade', grafModalidade, { icone: 'rota' }),
+        UI.cartao('Movimentações por mês', grafEvolucao, { icone: 'grafico' })),
+      UI.cartao('Alertas operacionais', el('div', {},
+        el('p', { class: 'os-resumo-linha' }, r.totalAlertas
+          ? `${r.totalAlertas} situação(ões) exigem atenção` + (r.totalAlertas > r.alertas.length ? ' (exibindo as ' + r.alertas.length + ' mais urgentes).' : '.')
+          : 'Nenhuma situação exige atenção no momento.'),
+        tabelaAlertas(r.alertas)), { icone: 'alerta', contagem: r.totalAlertas }));
   };
 
   // ---------- 2. Cadastrar ----------
   SEC.cadastrar = async function () {
     let idEnvio = API.novoIdEnvio();
     const m = montarForm(null);
-    const salvar = el('button', { type: 'button' }, 'Cadastrar OS');
+    const salvar = el('button', { type: 'button' }, icone('mais', 16), 'Cadastrar OS');
     salvar.addEventListener('click', () => {
       if (!m.form.reportValidity()) return;
       executar(async () => {
@@ -426,300 +463,193 @@
         await abrirOS(r.id);
       }, salvar);
     });
-    $('#os-conteudo').replaceChildren(el('div', { class: 'painel' }, el('h2', { class: 'os-secao-titulo' }, 'Cadastrar ordem de serviço'),
-      el('p', { class: 'os-resumo-linha' }, 'O número da OS não pode se repetir na missão. O responsável pelo cadastro é registrado automaticamente.'),
-      m.form, el('div', { class: 'botoes' }, salvar)));
+    $('#os-conteudo').replaceChildren(cabSecao('Cadastrar ordem de serviço', 'O número da OS não pode se repetir na missão. O responsável pelo cadastro é registrado automaticamente.'),
+      el('div', { class: 'painel' }, m.form, el('div', { class: 'botoes' }, salvar)));
   };
 
   // ---------- 3. Consultar ----------
-  const ROT_FILTRO = { q: 'Pesquisa', numeroOs: 'Nº da OS', sei: 'Nº SEI', operacao: 'Operação', modalidade: 'Modalidade', origem: 'Origem',
-    destino: 'Destino', de: 'Data de', ate: 'Até', mes: 'Mês', operacional: 'Sit. operacional', documental: 'Sit. documental',
-    administrativa: 'Sit. administrativa', pendencia: 'Pendências' };
-  const AVANCADOS = ['sei', 'modalidade', 'origem', 'destino', 'mes', 'documental', 'administrativa', 'pendencia'];
-  const ORDENS = [['data_desc', 'Data: mais recentes primeiro'], ['data_asc', 'Data: mais antigas primeiro'],
-    ['os_desc', 'Nº da OS: maior para menor'], ['os_asc', 'Nº da OS: menor para maior'],
-    ['operacao', 'Operação (A–Z)'], ['modalidade', 'Modalidade (A–Z)'], ['situacao', 'Situação operacional']];
-  const numOS = o => { const n = parseInt(String(o.numeroOs).replace(/\D/g, ''), 10); return Number.isFinite(n) ? n : -1; };
-  const txt = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR');
-  function ordenar(lista, ordem) {
-    const l = lista.slice();
-    const porData = (a, b) => txt(b.data, a.data) || (numOS(b) - numOS(a));
-    const cmp = {
-      data_desc: porData,
-      data_asc: (a, b) => txt(a.data, b.data) || (numOS(a) - numOS(b)),
-      os_desc: (a, b) => numOS(b) - numOS(a) || txt(b.numeroOs, a.numeroOs),
-      os_asc: (a, b) => numOS(a) - numOS(b) || txt(a.numeroOs, b.numeroOs),
-      operacao: (a, b) => txt(a.operacao, b.operacao) || porData(a, b),
-      modalidade: (a, b) => txt(a.modalidade, b.modalidade) || porData(a, b),
-      situacao: (a, b) => txt(rotulo('operacional', a.operacional), rotulo('operacional', b.operacional)) || porData(a, b)
-    }[ordem] || porData;
-    return l.sort(cmp);
+  const CAMPOS_ORD = [['data', 'Data da operação'], ['numeroOs', 'Nº da OS'], ['sei', 'Nº SEI'], ['operacao', 'Operação'], ['modalidade', 'Modalidade'],
+    ['origem', 'Origem'], ['destino', 'Destino'], ['operacional', 'Situação operacional'], ['documental', 'Situação documental'], ['pendencias', 'Pendências']];
+  const COLUNAS = [['numeroOs', 'Nº OS'], ['operacao', 'Operação'], ['origem', 'Trecho'], ['data', 'Data'], ['operacional', 'Situação'], ['pendencias', 'Pendências'], [null, '']];
+
+  function valorOrd(o, c) {
+    if (c === 'pendencias') return (o.pendAtrasadas || 0) * 10000 + (o.pendAbertas || 0);
+    if (c === 'operacional') return rotulo('operacional', o.operacional);
+    if (c === 'documental') return rotulo('documental', o.documental);
+    return o[c] == null ? '' : String(o[c]);
+  }
+  function ordenar(lista, ord) {
+    const dir = ord.dir === 'asc' ? 1 : -1;
+    const desempate = (a, b) => String(b.data || '').localeCompare(String(a.data || '')) || String(a.numeroOs).localeCompare(String(b.numeroOs), 'pt-BR', { numeric: true });
+    return lista.slice().sort((a, b) => {
+      const va = valorOrd(a, ord.campo), vb = valorOrd(b, ord.campo);
+      if (va === '' && vb !== '') return 1;
+      if (vb === '' && va !== '') return -1;
+      const c = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR', { numeric: true, sensitivity: 'base' });
+      return c ? c * dir : desempate(a, b);
+    });
   }
 
-  /** Cor da faixa lateral do cartão: crítico (vermelho) > pendente (laranja) > situação operacional. */
-  function faixaOS(o) {
-    if (o.pendAtrasadas) return 'vermelho';
-    if (o.pendAbertas || o.documental === 'RELATORIO_PENDENTE' || o.documental === 'DOCUMENTO_PENDENTE') return 'laranja';
-    return COR_OP[o.operacional] || 'cinza';
-  }
-
-  function cartaoOS(o) {
-    const botVer = el('button', { type: 'button', class: 'btn-icone ver', 'data-dica': 'Ver detalhes', 'aria-label': 'Ver detalhes da OS ' + o.numeroOs,
-      onclick: () => verOS(o.id) }, icone('olho', 17));
-    const botEditar = pode('os.editar') && el('button', { type: 'button', class: 'btn-icone editar', 'data-dica': 'Editar OS',
-      'aria-label': 'Editar a OS ' + o.numeroOs, onclick: () => executar(() => editarOS(o.id)) }, icone('lapis', 17));
-    const card = el('article', { class: 'os-card est-' + faixaOS(o) + (selOS.has(o.id) ? ' selecionado' : '') });
-    let caixaSel = '';
-    if (podeManutOS()) {
-      const c = el('input', { type: 'checkbox', 'aria-label': 'Selecionar a OS ' + o.numeroOs });
-      c.checked = selOS.has(o.id);
-      c.addEventListener('change', () => {
-        if (c.checked) selOS.add(o.id); else selOS.delete(o.id);
-        card.classList.toggle('selecionado', c.checked);
-        if (aoMudarSelecao) aoMudarSelecao();
-      });
-      caixaSel = el('label', { class: 'os-card-sel' }, c, 'Selecionar');
-    }
-    const toggle = el('button', { type: 'button', class: 'os-card-toggle', 'aria-expanded': 'false', onclick: () => {
-      const aberto = card.classList.toggle('aberto');
-      toggle.setAttribute('aria-expanded', String(aberto));
-      toggle.firstChild.textContent = aberto ? 'Menos detalhes' : 'Mais detalhes';
-    } }, el('span', {}, 'Mais detalhes'), icone('baixo', 14));
-    card.append(
-      el('div', { class: 'os-card-id' },
-        caixaSel,
-        el('span', { class: 'os-rotulo' }, 'Nº da OS'),
-        el('button', { type: 'button', class: 'link os-numero', onclick: () => verOS(o.id) }, o.numeroOs),
-        el('span', { class: 'os-card-data' }, icone('calendar', 14), dt(o.data))),
-      el('div', { class: 'os-card-main' },
-        el('div', { class: 'os-card-titulo' }, o.operacao, el('span', { class: 'os-card-mod' }, o.modalidade)),
-        el('div', { class: 'os-card-rota' }, icone('pino', 14), o.origem || '—', el('span', { class: 'seta-rota' }, icone('seta', 14)), o.destino || '—'),
-        o.motivo ? el('div', { class: 'os-card-motivo os-card-extra' }, o.motivo) : ''),
-      el('div', { class: 'os-card-status' },
-        el('div', { class: 'os-card-badges' }, seloOp(o)),
-        el('div', { class: 'os-card-badges os-card-extra' },
-          el('span', { class: 'os-badge-grupo' }, el('small', {}, 'Doc.'), seloDoc(o)),
-          el('span', { class: 'os-badge-grupo' }, el('small', {}, 'Relatório'), seloRel(o), o.relatorioNumero ? el('small', {}, o.relatorioNumero) : ''),
-          o.pendAbertas ? seloCor(o.pendAbertas + ' pendência(s) aberta(s)', 'laranja') : '',
-          o.pendAtrasadas ? seloCor(o.pendAtrasadas + ' atrasada(s)', 'vermelho') : ''),
-        el('div', { class: 'os-card-meta os-card-extra' },
-          el('span', {}, 'SEI ', el('b', {}, o.sei || '—')),
-          el('span', {}, 'Dias ', el('b', {}, o.dias === '' || o.dias == null ? '—' : o.dias)))),
-      el('div', { class: 'os-card-acoes' }, botVer, botEditar),
-      toggle);
-    return card;
+  function itemOS(o) {
+    const critica = o.pendAtrasadas > 0;
+    const cor = critica ? 'vermelho' : (COR_OP[o.operacional] || 'cinza');
+    const mais = el('dl', { class: 'os-mais', hidden: true },
+      [['Motivo', o.motivo || '—'], ['Nº SEI', o.sei || '—'], ['Dias', o.dias === '' || o.dias == null ? '—' : o.dias],
+        ['Relatório de embarque', [seloRel(o), o.relatorioNumero ? ' ' + o.relatorioNumero : '']]]
+        .map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v))));
+    const exp = el('button', { type: 'button', class: 'btn-icone os-expandir', 'aria-expanded': 'false', 'aria-label': 'Mostrar detalhes', 'data-dica': 'Mostrar detalhes' },
+      el('span', { class: 'chevron' }, icone('down', 17)));
+    exp.addEventListener('click', () => {
+      const abrir = mais.hidden;
+      mais.hidden = !abrir;
+      const t = abrir ? 'Ocultar detalhes' : 'Mostrar detalhes';
+      exp.setAttribute('aria-expanded', String(abrir)); exp.setAttribute('aria-label', t); exp.setAttribute('data-dica', t);
+    });
+    return el('article', { class: 'os-item rail-' + cor },
+      el('div', { class: 'os-linha' },
+        el('div', { class: 'os-c os-c-num' }, el('button', { type: 'button', class: 'os-num', onclick: () => verOS(o.id) }, o.numeroOs),
+          el('span', { class: 'os-meta' }, o.sei ? 'SEI ' + o.sei : 'Sem nº SEI')),
+        el('div', { class: 'os-c os-c-op' }, el('strong', {}, o.operacao), el('span', { class: 'os-meta' }, o.modalidade)),
+        el('div', { class: 'os-c os-c-trecho' }, el('span', { class: 'os-trecho' }, o.origem, icone('seta', 14), o.destino)),
+        el('div', { class: 'os-c os-c-data' }, el('strong', {}, dt(o.data)), o.dias !== '' && o.dias != null ? el('span', { class: 'os-meta' }, o.dias + ' dia(s)') : ''),
+        el('div', { class: 'os-c os-c-selos' }, el('div', { class: 'os-selos' }, seloOp(o), seloDoc(o))),
+        el('div', { class: 'os-c os-c-pend' }, o.pendAbertas
+          ? el('div', { class: 'os-pend' }, seloCor(o.pendAbertas + ' aberta(s)', 'laranja'), o.pendAtrasadas ? seloCor(o.pendAtrasadas + ' atrasada(s)', 'vermelho') : '')
+          : el('span', { class: 'os-sem' }, 'Sem pendências')),
+        el('div', { class: 'os-acoes' }, exp, botaoIcone('eye', 'Visualizar OS', () => verOS(o.id)),
+          pode('os.editar') && botaoIcone('pencil', 'Editar OS', () => executar(() => editarOS(o.id))))),
+      mais);
   }
 
   SEC.consulta = async function () {
-    const principais = el('div', { class: 'filtros-grade' },
-      campo('Pesquisa geral', el('input', { name: 'q' })),
-      campo('Nº da OS', el('input', { name: 'numeroOs' })),
-      campo('Operação', sel('operacao', opc.operacoes.map(v => [v, v]))),
-      campo('Situação operacional', sel('operacional', Object.entries(opc.rotulos.operacional))),
-      campo('Data de', el('input', { name: 'de', type: 'date' })),
-      campo('até', el('input', { name: 'ate', type: 'date' })));
-    const avancados = el('div', { class: 'filtros-avancados', id: 'filtros-avancados' },
-      el('p', { class: 'grupo' }, 'Documentos e pendências'),
-      el('div', { class: 'filtros-grade' },
-        campo('Nº SEI', el('input', { name: 'sei' })),
-        campo('Situação documental', sel('documental', [['INCOMPLETA', 'Documentação incompleta (qualquer)']].concat(Object.entries(opc.rotulos.documental)))),
-        campo('Situação administrativa', sel('administrativa', Object.entries(opc.rotulos.administrativa))),
-        campo('Pendências', sel('pendencia', [['ABERTAS', 'Com pendência aberta'], ['ATRASADAS', 'Com pendência atrasada']]))),
-      el('p', { class: 'grupo' }, 'Trajeto e período'),
-      el('div', { class: 'filtros-grade' },
-        campo('Modalidade', sel('modalidade', opc.modalidades.map(v => [v, v]))),
-        campo('Origem', el('input', { name: 'origem', list: 'dl-cons-cid' })),
-        campo('Destino', el('input', { name: 'destino', list: 'dl-cons-cid' })),
-        campo('Mês', el('input', { name: 'mes', type: 'month' }))));
-    const btnAv = el('button', { type: 'button', class: 'btn-avancado', 'aria-controls': 'filtros-avancados', 'aria-expanded': 'false' });
-    const chips = el('div', { class: 'filtros-chips', hidden: true });
-    const f = el('form', { class: 'painel filtros-card os-no-print' },
-      el('div', { class: 'filtros-cab' }, el('h3', {}, icone('filtro', 17), 'Filtros de pesquisa'), btnAv),
-      principais, avancados,
-      el('div', { class: 'filtros-acoes' },
-        el('button', { type: 'submit' }, icone('search', 16), 'Pesquisar'),
-        el('button', { type: 'reset', class: 'secundario' }, 'Limpar')),
-      chips,
-      el('datalist', { id: 'dl-cons-cid' }, opc.cidades.map(v => el('option', { value: v }))));
-    preencher(f, filtroCons);
-
-    const ativosAv = () => AVANCADOS.filter(k => filtroCons[k]).length;
-    function abrirAvancado(aberto) {
-      avancadoAberto = aberto; avancados.hidden = !aberto;
-      btnAv.setAttribute('aria-expanded', String(aberto));
-    }
-    function pintarBotaoAvancado() {
-      const n = ativosAv(), seta = icone('baixo', 14);
-      seta.setAttribute('class', 'seta');
-      btnAv.replaceChildren(icone('ajustes', 15), 'Filtros avançados', n ? el('span', { class: 'badge-contagem' }, String(n)) : '', seta);
-    }
-    function legivel(k, v) {
-      const c = f.elements[k];
-      if (c && c.tagName === 'SELECT') { const op = [...c.options].find(x => x.value === v); return op ? op.textContent : v; }
-      if (k === 'de' || k === 'ate') return dataBR(v);
-      if (k === 'mes' && /^\d{4}-\d{2}$/.test(v)) return v.slice(5) + '/' + v.slice(0, 4);
-      return v;
-    }
-    function removerFiltro(k) {
-      delete filtroCons[k]; if (f.elements[k]) f.elements[k].value = '';
-      pagCons = 1; selOS.clear(); executar(carregar);
-    }
-    function desenharChips() {
-      const ks = Object.keys(filtroCons).filter(k => filtroCons[k]);
-      chips.hidden = !ks.length;
-      chips.replaceChildren(el('span', { class: 'rotulo' }, 'Filtros ativos:'), ...ks.map(k =>
-        el('button', { type: 'button', class: 'chip-filtro', 'aria-label': 'Remover filtro ' + (ROT_FILTRO[k] || k), onclick: () => removerFiltro(k) },
-          el('span', {}, el('b', {}, (ROT_FILTRO[k] || k) + ': '), legivel(k, filtroCons[k])), icone('fechar', 13))));
-      pintarBotaoAvancado();
-    }
-
-    const lista = el('div', {});
-    let todas = [], idsPagina = [];
-    const barraManut = el('div', { class: 'manut-barra os-no-print', hidden: true });
-    const opcoesManut = () => ({
-      selecionados: [...selOS], filtros: Object.assign({}, filtroCons), encontrados: consEncontradas, operacoes: opc.operacoes,
-      depois: async () => {
-        selOS.clear();
-        try { opc = await API.chamar('os.opcoes'); } catch (e) { /* mantém as opções anteriores */ }
-        await executar(carregar);
-      }
+    const lista = paginador('cons', 'ordens de serviço', pagina => {
+      if (!pagina.length) return UI.vazio('Nenhuma ordem de serviço encontrada', 'caixa', 'Ajuste ou limpe os filtros para ampliar a busca.');
+      return el('div', { class: 'os-lista' },
+        el('div', { class: 'os-colunas', 'aria-hidden': 'false' }, COLUNAS.map(([c, t]) => c
+          ? el('button', { type: 'button', class: 'os-th' + (ordCons.campo === c ? ' ativa' : ''), onclick: () => definirOrdem(c) },
+            t, ordCons.campo === c ? icone(ordCons.dir === 'asc' ? 'acima' : 'abaixo', 13) : '')
+          : el('span', { class: 'os-th' }, t))),
+        pagina.map(itemOS));
     });
-    function pintarBarraManut() {
-      if (!podeManutOS()) { barraManut.hidden = true; return; }
-      const n = selOS.size, todosPagina = idsPagina.length && idsPagina.every(id => selOS.has(id));
-      barraManut.hidden = false;
-      barraManut.classList.toggle('tem-selecao', n > 0);
-      barraManut.replaceChildren(
-        el('span', { class: 'manut-contagem' }, icone('checkLista', 16), n ? n + ' OS marcada(s)' : 'Marque OS na lista ou use a pesquisa'),
-        idsPagina.length ? el('button', { type: 'button', class: 'secundario', onclick: () => {
-          idsPagina.forEach(id => { if (todosPagina) selOS.delete(id); else selOS.add(id); }); desenhar();
-        } }, todosPagina ? 'Desmarcar esta página' : 'Marcar esta página') : '',
-        n ? el('button', { type: 'button', class: 'secundario', onclick: () => { selOS.clear(); desenhar(); } }, 'Limpar seleção') : '',
-        el('span', { class: 'manut-espaco' }),
-        pode('os.movimentar') && el('button', { type: 'button', class: 'secundario', onclick: ev => executar(() => MANUT.moverOS(opcoesManut()), ev.currentTarget) },
-          icone('mover', 16), 'Mover para outra missão'),
-        pode('os.excluir') && el('button', { type: 'button', class: 'perigo', onclick: () => MANUT.apagarOS(opcoesManut()) },
-          icone('lixeira', 16), 'Apagar'));
+    const total = el('span', { class: 'os-barra-total' });
+    const selCampo = el('select', { 'aria-label': 'Ordenar por' }, CAMPOS_ORD.map(([v, t]) => el('option', { value: v }, t)));
+    const btnDir = el('button', { type: 'button', class: 'secundario os-dir' });
+    function pintarOrdem() {
+      selCampo.value = ordCons.campo;
+      btnDir.replaceChildren(icone(ordCons.dir === 'asc' ? 'acima' : 'abaixo', 15), ordCons.dir === 'asc' ? 'Crescente' : 'Decrescente');
+      btnDir.setAttribute('aria-label', 'Ordem ' + (ordCons.dir === 'asc' ? 'crescente' : 'decrescente') + '; clique para inverter');
     }
-    aoMudarSelecao = pintarBarraManut;
-    function desenhar() {
-      const ordenadas = ordenar(todas, ordemCons), total = ordenadas.length;
-      const rec = recortar(ordenadas, pagCons, porPagCons);
-      pagCons = rec.pagina;
-      idsPagina = rec.itens.map(o => o.id);
-      pintarBarraManut();
-      const seletorOrdem = el('select', { 'aria-label': 'Ordenar por', onchange: ev => { ordemCons = ev.target.value; pagCons = 1; desenhar(); } },
-        ORDENS.map(([v, t]) => el('option', { value: v }, t)));
-      seletorOrdem.value = ordemCons;
-      const barra = el('div', { class: 'resultados-barra' },
-        el('span', { class: 'total' }, total + (total === 1 ? ' ordem de serviço encontrada' : ' ordens de serviço encontradas')),
-        el('label', {}, 'Ordenar por', seletorOrdem));
-      lista.replaceChildren(barra, barraManut,
-        total ? el('div', { class: 'os-lista' }, rec.itens.map(cartaoOS))
-          : estadoVazio('caixa', 'Nenhuma ordem de serviço encontrada', 'Ajuste ou limpe os filtros para ampliar a pesquisa.'),
-        total ? paginador({ total, pagina: pagCons, porPagina: porPagCons, rotulo: 'ordens de serviço',
-          aoPagina: n => { pagCons = n; desenhar(); barra.scrollIntoView({ block: 'start' }); },
-          aoTamanho: n => { porPagCons = n; pagCons = 1; desenhar(); } }) : '');
+    function aplicarOrdem() {
+      pintarOrdem(); lista.pagina = 1;
+      if (cache.cons) lista.mostrar(ordenar(cache.cons.lista, ordCons));
     }
+    function definirOrdem(c) {
+      ordCons = ordCons.campo === c ? { campo: c, dir: ordCons.dir === 'asc' ? 'desc' : 'asc' } : { campo: c, dir: c === 'data' || c === 'pendencias' ? 'desc' : 'asc' };
+      aplicarOrdem();
+    }
+    selCampo.addEventListener('change', () => definirOrdem(selCampo.value));
+    btnDir.addEventListener('click', () => { ordCons.dir = ordCons.dir === 'asc' ? 'desc' : 'asc'; aplicarOrdem(); });
+    pintarOrdem();
+
     async function carregar() {
-      todas = await buscarTodas('os.listar', { filtros: filtroCons, ordem: 'data_desc' }, 'ordens');
-      consEncontradas = todas.length;
-      desenharChips(); desenhar();
+      const dados = await carregarLista('cons', 'os.listar', { filtros: filtroCons, ordem: 'data_desc' }, 'ordens');
+      total.replaceChildren(el('strong', {}, UI.fmt(dados.lista.length)), ' ordem(ns) de serviço encontrada(s)');
+      lista.mostrar(ordenar(dados.lista, ordCons));
     }
-    f.addEventListener('submit', ev => { ev.preventDefault(); filtroCons = lerForm(f); pagCons = 1; selOS.clear(); executar(carregar); });
-    f.addEventListener('reset', () => setTimeout(() => { filtroCons = {}; ordemCons = 'data_desc'; pagCons = 1; selOS.clear(); executar(carregar); }));
-    btnAv.addEventListener('click', () => abrirAvancado(avancados.hidden));
-    abrirAvancado(avancadoAberto || ativosAv() > 0);
-    pintarBotaoAvancado();
-    $('#os-conteudo').replaceChildren(f, lista);
+    const f = cartaoFiltros({ id: 'cons', valores: filtroCons,
+      principais: [
+        campo('Pesquisa geral', el('input', { name: 'q', placeholder: 'Digite para pesquisar' }), true),
+        campo('Nº da OS', el('input', { name: 'numeroOs' })),
+        campo('Operação', sel('operacao', opc.operacoes.map(v => [v, v]))),
+        campo('Situação operacional', sel('operacional', Object.entries(opc.rotulos.operacional))),
+        campo('Situação documental', sel('documental', [['INCOMPLETA', 'Documentação incompleta (qualquer)']].concat(Object.entries(opc.rotulos.documental))))],
+      avancados: [
+        campo('Nº SEI', el('input', { name: 'sei' })),
+        campo('Modalidade', sel('modalidade', opc.modalidades.map(v => [v, v]))),
+        campo('Origem', el('input', { name: 'origem', list: 'dl-cons-cid' })), campo('Destino', el('input', { name: 'destino', list: 'dl-cons-cid' })),
+        campo('Data de', el('input', { name: 'de', type: 'date' })), campo('até', el('input', { name: 'ate', type: 'date' })),
+        campo('Mês', el('input', { name: 'mes', type: 'month' })),
+        campo('Situação administrativa', sel('administrativa', Object.entries(opc.rotulos.administrativa))),
+        campo('Pendências', sel('pendencia', [['ABERTAS', 'Com pendência aberta'], ['ATRASADAS', 'Com pendência atrasada']]))],
+      extras: [el('datalist', { id: 'dl-cons-cid' }, opc.cidades.map(v => el('option', { value: v })))],
+      aoAplicar: v => { filtroCons = v; executar(carregar); },
+      aoLimpar: () => { filtroCons = {}; executar(carregar); } });
+
+    $('#os-conteudo').replaceChildren(
+      cabSecao('Consultar ordens de serviço', 'Pesquise, ordene e abra cada OS. Os filtros continuam aplicados ao trocar de página.'),
+      f,
+      el('div', { class: 'os-barra os-no-print' }, total,
+        el('div', { class: 'os-ordenar' }, el('label', {}, 'Ordenar por', selCampo), btnDir)),
+      lista.alvo);
     await carregar();
   };
 
   // ---------- 4. Controle de pendências ----------
   SEC.pendencias = async function () {
     const painel = await API.chamar('os.painel', {});
-    const f = el('form', { class: 'painel filtros-card os-no-print' }, el('div', { class: 'filtros-grade' },
-      campo('Situação', sel('situacao', [['ABERTAS', 'Em aberto'], ['ATRASADAS', 'Atrasadas'], ['PROXIMAS', 'Próximas do vencimento'],
-        ['ABERTA', 'Aberta'], ['EM ANDAMENTO', 'Em andamento'], ['AGUARDANDO DOCUMENTAÇÃO', 'Aguardando documentação'],
-        ['RESOLVIDA', 'Resolvida'], ['CANCELADA', 'Cancelada'], ['TODAS', 'Todas']], 'Em aberto')),
-      campo('Nº da OS', el('input', { name: 'numeroOs' })), campo('Nº SEI', el('input', { name: 'sei' })),
-      campo('Operação', sel('operacao', opc.operacoes.map(v => [v, v]))),
-      campo('Tipo de pendência', sel('tipo', opc.tiposPendencia.map(v => [v, v]))),
-      campo('Responsável', el('input', { name: 'responsavel', list: 'dl-pend-resp' })),
-      campo('Período de (prazo)', el('input', { name: 'de', type: 'date' })), campo('até', el('input', { name: 'ate', type: 'date' }))),
-      acoesFiltro(),
-      el('datalist', { id: 'dl-pend-resp' }, opc.responsaveis.map(v => el('option', { value: v }))));
-    preencher(f, filtroPend);
-    const lista = el('div', {});
-
-    let todasPend = [];
-    function desenhar() {
-      const rec = recortar(todasPend, pagPend, porPagPend);
-      pagPend = rec.pagina;
-      lista.replaceChildren(
-        todasPend.length ? tab(['Nº OS', 'Operação', 'Data', 'Origem', 'Destino', 'Tipo de pendência', 'Descrição', 'Responsável',
-          'Prazo', 'Situação', 'Ações'],
-        rec.itens.map(p => [linkOS(p.idOs, p.numeroOs), p.operacao, dt(p.data), p.origem, p.destino, p.tipo,
-          el('span', { class: 'quebra' }, resumir(p.descricao, 140)), p.responsavel || '—', dt(p.prazo), seloCor(p.situacao, p.cor),
-          [el('button', { class: 'secundario', onclick: () => verOS(p.idOs) }, 'Abrir OS'),
-            pode('os.pendencias') && el('button', { class: 'secundario', onclick: () => tratarPendencia(p, { id: p.idOs, numeroOs: p.numeroOs }) },
-              p.aberta ? 'Tratar' : 'Reabrir')]]), '')
-          : estadoVazio('ok', 'Nenhuma pendência encontrada', 'Não há pendências para os filtros informados.'),
-        todasPend.length ? paginador({ total: todasPend.length, pagina: pagPend, porPagina: porPagPend, rotulo: 'pendências',
-          aoPagina: n => { pagPend = n; desenhar(); }, aoTamanho: n => { porPagPend = n; pagPend = 1; desenhar(); } }) : '');
-    }
+    const lista = paginador('pend', 'pendências', pagina => tab(['Nº OS', 'Operação', 'Data', 'Origem', 'Destino', 'Tipo de pendência', 'Descrição', 'Responsável',
+      'Prazo', 'Situação', 'Ações'],
+    pagina.map(p => [linkOS(p.idOs, p.numeroOs), p.operacao, dt(p.data), p.origem, p.destino, p.tipo,
+      el('span', { class: 'quebra' }, resumir(p.descricao, 140)), p.responsavel || '—', dt(p.prazo), seloCor(p.situacao, p.cor),
+      el('div', { class: 'botoes-linha' }, botaoIcone('eye', 'Abrir OS', () => verOS(p.idOs)),
+        pode('os.pendencias') && botaoIcone(p.aberta ? 'chave' : 'desfazer', p.aberta ? 'Tratar pendência' : 'Reabrir pendência',
+          () => tratarPendencia(p, { id: p.idOs, numeroOs: p.numeroOs })))]),
+    'Nenhuma pendência encontrada.'));
     async function carregar() {
-      todasPend = await buscarTodas('os.pendencias.listar', { filtros: filtroPend }, 'pendencias');
-      desenhar();
+      const dados = await carregarLista('pend', 'os.pendencias.listar', { filtros: filtroPend }, 'pendencias');
+      lista.mostrar(dados.lista);
     }
-    f.addEventListener('submit', ev => { ev.preventDefault(); filtroPend = lerForm(f); pagPend = 1; executar(carregar); });
-    f.addEventListener('reset', () => setTimeout(() => { filtroPend = { situacao: 'ABERTAS' }; pagPend = 1; executar(carregar); }));
+    const f = cartaoFiltros({ id: 'pend', valores: filtroPend,
+      principais: [
+        campo('Situação', sel('situacao', [['ABERTAS', 'Em aberto'], ['ATRASADAS', 'Atrasadas'], ['PROXIMAS', 'Próximas do vencimento'],
+          ['ABERTA', 'Aberta'], ['EM ANDAMENTO', 'Em andamento'], ['AGUARDANDO DOCUMENTAÇÃO', 'Aguardando documentação'],
+          ['RESOLVIDA', 'Resolvida'], ['CANCELADA', 'Cancelada'], ['TODAS', 'Todas']], 'Em aberto')),
+        campo('Nº da OS', el('input', { name: 'numeroOs' })),
+        campo('Operação', sel('operacao', opc.operacoes.map(v => [v, v]))),
+        campo('Tipo de pendência', sel('tipo', opc.tiposPendencia.map(v => [v, v])))],
+      avancados: [
+        campo('Nº SEI', el('input', { name: 'sei' })),
+        campo('Responsável', el('input', { name: 'responsavel', list: 'dl-pend-resp' })),
+        campo('Período de (prazo)', el('input', { name: 'de', type: 'date' })), campo('até', el('input', { name: 'ate', type: 'date' }))],
+      extras: [el('datalist', { id: 'dl-pend-resp' }, opc.responsaveis.map(v => el('option', { value: v })))],
+      aoAplicar: v => { filtroPend = v; executar(carregar); },
+      aoLimpar: () => { filtroPend = { situacao: 'ABERTAS' }; executar(carregar); } });
 
     $('#os-conteudo').replaceChildren(
-      el('div', { class: 'os-cabecalho-secao' }, el('h2', {}, 'Pendências que exigem atenção'),
-        pode('os.pendencias') && el('button', { onclick: () => novaPendencia(null) }, 'Nova pendência')),
-      el('p', { class: 'os-resumo-linha' }, 'Prioridade: atrasadas, próximas do vencimento, relatórios pendentes, documentação incompleta e aguardando providências.'),
-      tabelaAlertas(painel.alertas.slice(0, 15)),
-      el('h2', { class: 'os-secao-titulo' }, 'Todas as pendências'), f, lista);
+      cabSecao('Controle de pendências', 'Prioridade: atrasadas, próximas do vencimento, relatórios pendentes, documentação incompleta e aguardando providências.',
+        pode('os.pendencias') && UI.botao('mais', 'Nova pendência', () => novaPendencia(null))),
+      UI.cartao('Pendências que exigem atenção', tabelaAlertas(painel.alertas.slice(0, 15)), { icone: 'alerta', contagem: painel.totalAlertas, classe: 'os-no-print' }),
+      el('h3', { class: 'os-bloco-titulo' }, 'Todas as pendências'), f, lista.alvo);
     await carregar();
   };
 
   // ---------- 5. Controle de documentação ----------
   SEC.documentacao = async function () {
-    const f = el('form', { class: 'painel filtros-card os-no-print' }, el('div', { class: 'filtros-grade' },
-      campo('Situação documental', sel('documental', [['INCOMPLETA', 'Incompleta (relatório/documento pendente)']].concat(Object.entries(opc.rotulos.documental)), 'Todas')),
-      campo('Operação', sel('operacao', opc.operacoes.map(v => [v, v]))),
-      campo('Modalidade', sel('modalidade', opc.modalidades.map(v => [v, v]))),
-      campo('Nº da OS', el('input', { name: 'numeroOs' })), campo('Nº SEI', el('input', { name: 'sei' }))),
-      acoesFiltro());
-    preencher(f, filtroDoc);
-    const lista = el('div', {});
-
-    let todasDoc = [];
-    function desenhar() {
-      const rec = recortar(todasDoc, pagDoc, porPagDoc);
-      pagDoc = rec.pagina;
-      lista.replaceChildren(
-        todasDoc.length ? tab(['Nº OS', 'Operação', 'Data', 'Modalidade', 'Relatório exigido', 'Situação do relatório', 'Nº do relatório',
-          'Sit. documental', 'Ações'],
-        rec.itens.map(o => [linkOS(o.id, o.numeroOs), o.operacao, dt(o.data), o.modalidade, sn(o.relatorioObrigatorio), seloRel(o),
-          o.relatorioNumero || '—', seloDoc(o),
-          [pode('os.documentos') && el('button', { class: 'secundario', onclick: () => docModal(o, null) }, 'Registrar / anexar'),
-            el('button', { class: 'secundario', onclick: () => verOS(o.id) }, 'Abrir')]]), '')
-          : estadoVazio('ok', 'Nenhuma OS nesta situação', 'Não há ordens de serviço para os filtros informados.'),
-        todasDoc.length ? paginador({ total: todasDoc.length, pagina: pagDoc, porPagina: porPagDoc, rotulo: 'ordens de serviço',
-          aoPagina: n => { pagDoc = n; desenhar(); }, aoTamanho: n => { porPagDoc = n; pagDoc = 1; desenhar(); } }) : '');
-    }
+    const lista = paginador('doc', 'ordens de serviço', pagina => tab(['Nº OS', 'Operação', 'Data', 'Modalidade', 'Relatório exigido', 'Situação do relatório', 'Nº do relatório',
+      'Sit. documental', 'Ações'],
+    pagina.map(o => [linkOS(o.id, o.numeroOs), o.operacao, dt(o.data), o.modalidade, sn(o.relatorioObrigatorio), seloRel(o),
+      o.relatorioNumero || '—', seloDoc(o),
+      el('div', { class: 'botoes-linha' }, pode('os.documentos') && botaoIcone('clipe', 'Registrar / anexar documento', () => docModal(o, null)),
+        botaoIcone('eye', 'Abrir OS', () => verOS(o.id)))]),
+    'Nenhuma OS nesta situação.'));
     async function carregar() {
-      todasDoc = await buscarTodas('os.listar', { filtros: filtroDoc, ordem: 'data_asc' }, 'ordens');
-      desenhar();
+      const dados = await carregarLista('doc', 'os.listar', { filtros: filtroDoc, ordem: 'data_asc' }, 'ordens');
+      lista.mostrar(dados.lista);
     }
-    f.addEventListener('submit', ev => { ev.preventDefault(); filtroDoc = lerForm(f); pagDoc = 1; executar(carregar); });
-    f.addEventListener('reset', () => setTimeout(() => { filtroDoc = {}; pagDoc = 1; executar(carregar); }));
+    const f = cartaoFiltros({ id: 'doc', valores: filtroDoc,
+      principais: [
+        campo('Situação documental', sel('documental', [['INCOMPLETA', 'Incompleta (relatório/documento pendente)']].concat(Object.entries(opc.rotulos.documental)), 'Todas')),
+        campo('Operação', sel('operacao', opc.operacoes.map(v => [v, v]))),
+        campo('Nº da OS', el('input', { name: 'numeroOs' }))],
+      avancados: [
+        campo('Modalidade', sel('modalidade', opc.modalidades.map(v => [v, v]))),
+        campo('Nº SEI', el('input', { name: 'sei' }))],
+      aoAplicar: v => { filtroDoc = v; executar(carregar); },
+      aoLimpar: () => { filtroDoc = {}; executar(carregar); } });
 
-    const nodes = [el('h2', { class: 'os-secao-titulo' }, 'Controle de documentação e relatórios de embarque'),
-      el('p', { class: 'os-resumo-linha' }, 'Documento não aplicável é diferente de documento obrigatório pendente. O relatório de embarque só é cobrado a partir da data da movimentação.'),
-      f, lista];
+    const nodes = [cabSecao('Controle de documentação e relatórios de embarque',
+      'Documento não aplicável é diferente de documento obrigatório pendente. O relatório de embarque só é cobrado a partir da data da movimentação.'),
+    f, lista.alvo];
     if (ctx.ativa && ctx.pode('config.editar')) nodes.push(painelParametros());
     $('#os-conteudo').replaceChildren(...nodes);
     await carregar();
@@ -738,7 +668,7 @@
         diasAlerta: dias.value }, { escrita: true });
       opc = await API.chamar('os.opcoes'); avisar('Parâmetros salvos.'); await atualizar(); return r;
     }, salvar));
-    return el('div', { class: 'painel' }, el('h3', {}, 'Obrigatoriedade do relatório de embarque (por modalidade)'),
+    return el('div', { class: 'painel os-no-print' }, el('h3', {}, 'Obrigatoriedade do relatório de embarque (por modalidade)'),
       el('p', { class: 'os-resumo-linha' }, 'Marque as modalidades que exigem relatório. Cada OS também pode ser marcada como obrigatória ou dispensada no cadastro.'),
       caixas.map(([m, c]) => el('label', { class: 'linha' }, c, ' ' + m)),
       el('div', { class: 'grade' }, campo('Dias de antecedência para alertar vencimento de pendência', dias), salvar));
@@ -748,58 +678,34 @@
   SEC.calendario = async function () {
     if (!calAno) { const h = hojeISO(); calAno = Number(h.slice(0, 4)); calMes = Number(h.slice(5, 7)); }
     const saida = el('div', {});
-    const selOp = el('select', {}, el('option', { value: '' }, 'Todas as operações'), opc.operacoes.map(v => el('option', { value: v }, v)));
+    const selOp = el('select', { 'aria-label': 'Filtrar por operação' }, el('option', { value: '' }, 'Todas as operações'), opc.operacoes.map(v => el('option', { value: v }, v)));
     selOp.value = calOperacao;
     selOp.addEventListener('change', () => { calOperacao = selOp.value; executar(desenhar); });
-    const mover = dm => { calMes += dm; if (calMes < 1) { calMes = 12; calAno--; } if (calMes > 12) { calMes = 1; calAno++; } executar(desenhar); };
-    const nav = el('div', { class: 'os-cal-controles' },
-      el('button', { class: 'secundario', type: 'button', onclick: () => mover(-1) }, icone('esq', 16), 'Mês anterior'),
-      el('button', { class: 'secundario', type: 'button', onclick: () => { const h = hojeISO(); calAno = Number(h.slice(0, 4)); calMes = Number(h.slice(5, 7)); executar(desenhar); } }, 'Hoje'),
-      el('button', { class: 'secundario', type: 'button', onclick: () => mover(1) }, 'Próximo mês', icone('dir', 16)),
-      campo('Operação', selOp));
 
     function detalheDia(iso, evs) {
       modal('OS em ' + dataBR(iso), tab(['Nº OS', 'Operação', 'Trecho', 'Modalidade', 'Situação', 'Documentação', 'Pendências', 'Ações'],
         evs.map(e => [linkOS(e.id, e.numeroOs), e.operacao, e.origem + ' → ' + e.destino, e.modalidade,
           seloCor(rotulo('operacional', e.operacional), COR_OP[e.operacional]),
           seloCor(rotulo('documental', e.documental), COR_DOC[e.documental]), e.pendAbertas ? e.pendAbertas + ' aberta(s)' : '—',
-          el('button', { class: 'secundario', onclick: () => verOS(e.id) }, 'Pendências e documentos')]),
+          botaoIcone('eye', 'Ver pendências e documentos', () => verOS(e.id))]),
         'Nenhuma OS nesta data.'));
     }
 
     async function desenhar() {
       const r = await API.chamar('os.calendario', { ano: calAno, mes: calMes, operacao: calOperacao });
-      const total = new Date(Date.UTC(calAno, calMes, 0)).getUTCDate();
-      const prim = new Date(Date.UTC(calAno, calMes - 1, 1)).getUTCDay();
-      const celulas = SEMANA.map(s => el('div', { class: 'sem' }, s));
-      for (let i = 0; i < prim; i++) celulas.push(el('div', { class: 'dia vazio', 'aria-hidden': 'true' }));
-      for (let d = 1; d <= total; d++) {
-        const iso = calAno + '-' + p2(calMes) + '-' + p2(d);
-        const evs = r.eventos.filter(e => e.data <= iso && iso <= e.dataFim);
-        const itens = evs.slice(0, 3).map(e => {
-          const i = el('span', { class: 'os-cal-item' }, 'OS ' + e.numeroOs);
-          const cor = e.cor || '#6b7280';
-          i.style.background = cor; i.style.borderLeftColor = cor;
-          // texto branco ou escuro conforme a luminosidade da cor de fundo
-          const m = /^#?([0-9a-f]{6})$/i.exec(cor);
-          const lum = m ? (0.299 * parseInt(m[1].slice(0, 2), 16) + 0.587 * parseInt(m[1].slice(2, 4), 16) + 0.114 * parseInt(m[1].slice(4, 6), 16)) : 0;
-          i.style.color = lum > 170 ? '#1f2937' : '#fff';
-          return i;
-        });
-        celulas.push(el('button', { type: 'button', class: 'dia' + (iso === r.hoje ? ' hoje' : ''), onclick: () => detalheDia(iso, evs),
-          'aria-label': d + ' de ' + MESES[calMes - 1] + ', ' + evs.length + ' OS' },
-        el('b', {}, d), evs.length ? el('small', {}, evs.length + ' OS') : '', itens,
-        evs.length > 3 ? el('span', { class: 'os-cal-mais' }, '+' + (evs.length - 3)) : ''));
-      }
-      const leg = el('div', { class: 'legenda' }, Object.keys(r.cores).map(k => {
-        const c = el('i', { class: 'chip' }); c.style.background = r.cores[k];
-        return el('span', {}, c, (r.rotulos[k] || k));
+      const grade = UI.calendario({ ano: calAno, mes: calMes, hoje: r.hoje, max: 3, nomeItem: 'OS',
+        eventos: iso => r.eventos.filter(e => e.data <= iso && iso <= e.dataFim),
+        marcador: e => { const i = el('span', { class: 'cal-evento', title: e.operacao }, 'OS ' + e.numeroOs); i.style.borderLeftColor = e.cor; return i; },
+        rotulo: n => n + ' OS', aoClicar: detalheDia });
+      const leg = el('div', { class: 'cal-legenda' }, Object.keys(r.cores).map(k => {
+        const c = el('i', {}); c.style.background = r.cores[k];
+        return el('span', { class: 'cal-legenda-item' }, c, r.rotulos[k] || k);
       }));
-      saida.replaceChildren(el('h3', { class: 'os-cal-titulo' }, MESES[calMes - 1] + ' de ' + calAno),
-        el('div', { class: 'cal os-cal' }, celulas), leg,
-        el('p', { class: 'os-resumo-linha' }, 'Clique em uma data para ver as OS, suas pendências e documentos.'));
+      saida.replaceChildren(
+        UI.navCalendario({ ano: calAno, mes: calMes, extras: [selOp], ir: (a, m) => { calAno = a; calMes = m; executar(desenhar); } }),
+        grade, leg, el('p', { class: 'cal-dica' }, 'Clique em uma data para ver as OS, suas pendências e documentos.'));
     }
-    $('#os-conteudo').replaceChildren(el('h2', { class: 'os-secao-titulo' }, 'Calendário operacional'), nav, saida);
+    $('#os-conteudo').replaceChildren(cabSecao('Calendário operacional', 'Movimentações programadas e realizadas, por dia.'), el('div', { class: 'painel' }, saida));
     await desenhar();
   };
 
@@ -848,7 +754,7 @@
       if (mod.value) filtros.modalidade = mod.value;
       return { tipo: tipo.value, formato, filtros };
     };
-    const bt = (t, fn, cls) => { const b = el('button', { class: cls || '', type: 'button' }, t); b.addEventListener('click', () => executar(fn, b)); return b; };
+    const bt = (t, fn, cls, ic) => { const b = el('button', { class: cls || '', type: 'button' }, icone(ic || 'eye', 16), t); b.addEventListener('click', () => executar(fn, b)); return b; };
     const nome = (r, ext) => r.nomeArquivo + '.' + ext;
     const exportar = formato => async () => {
       const r = await API.chamar('os.relatorios.gerar', pedido(formato));
@@ -866,24 +772,25 @@
     };
     const exporta = ctx.pode('os.exportar');
     $('#os-conteudo').replaceChildren(
-      el('div', { class: 'painel os-no-print' }, el('h2', {}, 'Relatórios gerenciais'),
+      cabSecao('Relatórios gerenciais', 'Escolha o relatório e os filtros; depois visualize, exporte ou imprima.'),
+      el('div', { class: 'painel os-no-print' },
         el('div', { class: 'grade' }, campo('Relatório', tipo), campo('Data de', de), campo('até', ate), campo('Operação', op), campo('Modalidade', mod)),
         el('div', { class: 'botoes' },
-          bt('Visualizar', async () => mostrarRelatorio(await API.chamar('os.relatorios.gerar', pedido('TELA')))),
-          exporta && bt('Excel', exportar('XLSX'), 'secundario'), exporta && bt('CSV', exportar('CSV'), 'secundario'),
-          exporta && bt('PDF (imprimir)', imprimir, 'secundario')),
+          bt('Visualizar', async () => mostrarRelatorio(await API.chamar('os.relatorios.gerar', pedido('TELA'))), '', 'eye'),
+          exporta && bt('Excel', exportar('XLSX'), 'secundario', 'download'), exporta && bt('CSV', exportar('CSV'), 'secundario', 'download'),
+          exporta && bt('PDF (imprimir)', imprimir, 'secundario', 'impressora')),
         exporta ? '' : el('p', { class: 'os-resumo-linha' }, 'Seu perfil pode visualizar, mas não exportar relatórios.')),
-      el('div', { id: 'rel-saida' }, relUltimo ? '' : el('p', { class: 'os-vazio os-no-print' }, 'Escolha o relatório e clique em Visualizar.')));
+      el('div', { id: 'rel-saida' }, relUltimo ? '' : UI.vazio('Nenhum relatório gerado', 'grafico', 'Escolha o relatório e clique em Visualizar.')));
     if (relUltimo) mostrarRelatorio(relUltimo);
   };
 
   // ---------- 8. Histórico ----------
   SEC.historico = async function () {
-    const f = el('form', { class: 'painel filtros-card os-no-print' }, el('div', { class: 'filtros-grade' },
+    const f = el('form', { class: 'filtros-card os-no-print' }, el('div', { class: 'filtros-grade' },
       campo('Nº da OS', el('input', { name: 'numeroOs' })),
       campo('Ação', el('input', { name: 'acao', list: 'dl-hist-acao', placeholder: 'Ex.: OS_EDITADA' })),
       campo('Quantidade', el('select', { name: 'limite' }, ['100', '200', '500'].map(v => el('option', { value: v }, v))))),
-      acoesFiltro('Filtrar'),
+      botoesFiltro('Filtrar'),
       el('datalist', { id: 'dl-hist-acao' }, ['OS_CADASTRADA', 'OS_IMPORTADA', 'OS_EDITADA', 'OS_CANCELADA', 'OS_REATIVADA', 'PENDENCIA_CRIADA',
         'PENDENCIA_ATUALIZADA', 'PENDENCIA_STATUS_ALTERADO', 'PENDENCIA_RESOLVIDA', 'DOCUMENTO_REGISTRADO', 'DOCUMENTO_ANEXADO']
         .map(v => el('option', { value: v }))));
@@ -898,8 +805,8 @@
     }
     f.addEventListener('submit', ev => { ev.preventDefault(); executar(carregar); });
     f.addEventListener('reset', () => setTimeout(() => executar(carregar)));
-    $('#os-conteudo').replaceChildren(el('h2', { class: 'os-secao-titulo' }, 'Histórico de alterações'),
-      el('p', { class: 'os-resumo-linha' }, 'Registros de cadastro, edição, pendências, documentos e providências. Nenhuma OS é excluída: o histórico é permanente.'), f, lista);
+    $('#os-conteudo').replaceChildren(cabSecao('Histórico de alterações',
+      'Registros de cadastro, edição, pendências, documentos e providências. Nenhuma OS é excluída: o histórico é permanente.'), f, lista);
     await carregar();
   };
 
@@ -974,42 +881,16 @@
     return abas;
   }
 
-  // Sugere a missão de destino de cada aba pelo nome da aba, pela coluna OPERAÇÃO e pelo nome/localidade da missão.
-  const PALAVRAS_COMUNS = new Set(['OPERACAO', 'TI', 'TIS', 'DE', 'DO', 'DA', 'DOS', 'DAS', 'E', 'MA', 'PA', 'UF', 'BASE', 'FORCA', 'NACIONAL', 'ADMINISTRATIVA', 'MUNICIPIOS']);
-  const SEM_SIGLA = new Set(['DA', 'DE', 'DO', 'DAS', 'DOS', 'E', 'OPERACAO', 'TI', 'TIS']);
-  const palavras = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
-
-  function sugerirMissao(p, lista) {
-    const tab = new Set(palavras([p.nomeAba].concat(p.linhas.slice(0, 5).map(l => l.operacao)).join(' ')).filter(w => !PALAVRAS_COMUNS.has(w)));
-    let melhor = '', pontos = 0, segundo = 0;
-    lista.forEach(m => {
-      const alvo = new Set(palavras([m.nome, m.localidade, m.uf].join(' ')));
-      const sigla = palavras(m.nome).filter(w => !SEM_SIGLA.has(w)).map(w => w[0]).join('');      // ex.: BAFNM
-      for (let n = 3; n <= sigla.length; n++) alvo.add(sigla.slice(0, n));                         // BAF, BAFN, BAFNM
-      let sc = 0; tab.forEach(w => { if (alvo.has(w)) sc += w.length; });
-      if (sc > pontos) { segundo = pontos; pontos = sc; melhor = m.idMissao; } else if (sc > segundo) segundo = sc;
-    });
-    return pontos > 0 && pontos > segundo ? melhor : '';
-  }
-
   SEC.importar = async function () {
     const entrada = el('input', { type: 'file', accept: '.xlsx' });
     const saida = el('div', {});
-    const ativas = (ctx.missoes || []).filter(m => m.status === 'ATIVA');
-    const nomeMissao = id => ((ctx.missoes || []).find(m => m.idMissao === id) || {}).nome || '';
-    let pacotes = [], resultados = [], destinos = [];
+    let pacotes = [], resultados = [];
 
-    function cartaoAba(p, r, i) {
+    function cartaoAba(p, r) {
       const s = r ? r.resumo : null;
       const stat = (t, v, cls) => el('div', { class: cls || '' }, el('strong', {}, String(v)), el('span', {}, t));
       const vazios = r ? Object.entries(r.camposSemPreenchimento).filter(([, n]) => n > 0).map(([c, n]) => c + ': ' + n).join(' · ') : '';
-      const sel = el('select', { 'aria-label': 'Missão de destino da aba ' + p.nomeAba },
-        el('option', { value: '' }, '— escolha a missão —'), ativas.map(m => el('option', { value: m.idMissao }, m.nome)));
-      sel.value = destinos[i] || '';
-      sel.addEventListener('change', () => executar(async () => { destinos[i] = sel.value; await analisarAba(i); desenhar(); }));
       return el('div', { class: 'os-import-aba' }, el('h3', {}, p.nomeAba),
-        campo('Importar esta aba para a missão', sel, true),
-        p.linhas.length && !destinos[i] ? el('p', { class: 'alerta' }, 'Escolha a missão de destino. Sem ela, esta aba não será importada.') : '',
         p.erros.length ? el('p', { class: 'alerta erro' }, p.erros.join(' ')) : '',
         s ? el('div', { class: 'os-import-stats' }, stat('Registros identificados', s.identificados), stat('Registros válidos', s.validos),
           stat('Novos', s.novos, 'bom'), stat('Já cadastrados', s.jaCadastrados), stat('Com inconsistência', s.rejeitados, s.rejeitados ? 'ruim' : ''),
@@ -1028,73 +909,50 @@
               n.origem + ' → ' + n.destino, el('span', { class: 'quebra' }, n.observacoes || '—')]))) : '');
     }
 
-    /** Pacote da aba com a OPERAÇÃO de todas as linhas trocada pelo nome da missão de destino. */
-    function pacoteDaMissao(i) {
-      const nome = nomeMissao(destinos[i]);
-      return Object.assign({}, pacotes[i], { linhas: pacotes[i].linhas.map(l => Object.assign({}, l, { operacao: nome })) });
-    }
-
-    async function analisarAba(i) {
-      const p = pacotes[i];
-      resultados[i] = (p.linhas.length && destinos[i]) ? await API.chamar('os.importar.analisar', pacoteDaMissao(i), { escrita: true, missao: destinos[i] }) : null;
-    }
-
-    function desenhar() {
-      const novosDe = i => (resultados[i] ? resultados[i].resumo.novos : 0);
-      const totalNovos = pacotes.reduce((n, p, i) => n + novosDe(i), 0);
-      const resumo = pacotes.map((p, i) => novosDe(i) ? '• ' + p.nomeAba + ' → ' + nomeMissao(destinos[i]) + ': ' + novosDe(i) + ' OS' : '').filter(Boolean).join('\n');
-      const semDestino = pacotes.filter((p, i) => p.linhas.length && !destinos[i]).length;
-      const confirmar = el('button', { type: 'button', disabled: !totalNovos }, 'Confirmar importação (' + totalNovos + ' OS novas)');
-      confirmar.addEventListener('click', () => {
-        if (!confirm('Importar ' + totalNovos + ' ordem(ns) de serviço nova(s)?\n\n' + resumo)) return;
-        executar(gravar, confirmar);
-      });
-      const cancelar = el('button', { type: 'button', class: 'secundario', onclick: () => { entrada.value = ''; pacotes = []; resultados = []; destinos = []; saida.replaceChildren(); avisar('Importação cancelada. Nada foi gravado.'); } }, 'Cancelar');
-      saida.replaceChildren(el('h2', {}, 'Pré-visualização'),
-        el('p', { class: 'os-resumo-linha' }, 'Nada foi gravado ainda. Cada aba vai para a missão indicada abaixo (sugerida pelo nome da aba; você pode trocar). Confira e confirme ou cancele.'),
-        semDestino ? el('p', { class: 'alerta' }, semDestino + ' aba(s) sem missão escolhida não serão importadas.') : '',
-        pacotes.map((p, i) => cartaoAba(p, resultados[i], i)), el('div', { class: 'botoes' }, confirmar, cancelar));
-    }
-
     async function analisar() {
       pacotes = await lerWorkbookOS(entrada.files[0]);
       resultados = [];
-      destinos = pacotes.map(p => sugerirMissao(p, ativas));
-      for (let i = 0; i < pacotes.length; i++) await analisarAba(i);
-      desenhar();
+      for (const p of pacotes) {
+        resultados.push(p.linhas.length ? await API.chamar('os.importar.analisar', p, { escrita: true }) : null);
+      }
+      const totalNovos = resultados.reduce((n, r) => n + (r ? r.resumo.novos : 0), 0);
+      const confirmar = el('button', { type: 'button', disabled: !totalNovos }, 'Confirmar importação (' + totalNovos + ' OS novas)');
+      confirmar.addEventListener('click', () => {
+        if (!confirm('Importar ' + totalNovos + ' ordem(ns) de serviço nova(s) para a missão selecionada?')) return;
+        executar(gravar, confirmar);
+      });
+      const cancelar = el('button', { type: 'button', class: 'secundario', onclick: () => { entrada.value = ''; pacotes = []; resultados = []; saida.replaceChildren(); avisar('Importação cancelada. Nada foi gravado.'); } }, 'Cancelar');
+      saida.replaceChildren(el('h2', {}, 'Pré-visualização'),
+        el('p', { class: 'os-resumo-linha' }, 'Nada foi gravado ainda. Confira as abas abaixo e confirme ou cancele.'),
+        pacotes.map((p, i) => cartaoAba(p, resultados[i])), el('div', { class: 'botoes' }, confirmar, cancelar));
     }
 
     async function gravar() {
       const rel = { analisados: 0, importados: 0, jaCadastrados: 0, rejeitados: 0 };
-      const porAba = [];
       for (let i = 0; i < pacotes.length; i++) {
-        if (!resultados[i] || !resultados[i].resumo.novos || !destinos[i]) continue;
-        const r = await API.chamar('os.importar.confirmar', Object.assign({ confirmar: true }, pacoteDaMissao(i)),
-          { escrita: true, idEnvio: API.novoIdEnvio(), missao: destinos[i] });
+        if (!resultados[i] || !resultados[i].resumo.novos) continue;
+        const r = await API.chamar('os.importar.confirmar', Object.assign({ confirmar: true }, pacotes[i]), { escrita: true, idEnvio: API.novoIdEnvio() });
         Object.keys(rel).forEach(k => { rel[k] += r.relatorio[k] || 0; });
-        porAba.push([pacotes[i].nomeAba, nomeMissao(destinos[i]), r.relatorio.importados || 0]);
       }
-      entrada.value = ''; pacotes = []; resultados = []; destinos = [];
+      entrada.value = ''; pacotes = []; resultados = [];
       opc = await API.chamar('os.opcoes');
       avisar('Importação concluída.');
       saida.replaceChildren(el('h2', {}, 'Relatório da importação'),
         el('div', { class: 'os-import-stats' }, [['Analisados', rel.analisados], ['Importados', rel.importados], ['Já cadastrados', rel.jaCadastrados], ['Rejeitados', rel.rejeitados]]
           .map(([t, v]) => el('div', {}, el('strong', {}, String(v)), el('span', {}, t)))),
-        tab(['Aba', 'Missão de destino', 'OS importadas'], porAba),
-        el('p', { class: 'os-resumo-linha' }, 'Para ver as OS de outra missão, troque a missão no topo da página.'),
         el('div', { class: 'botoes' }, el('button', { onclick: () => irPara('consulta', {}) }, 'Ver ordens de serviço'),
           el('button', { class: 'secundario', onclick: () => irPara('pendencias', { situacao: 'ABERTAS' }) }, 'Ver pendências')));
     }
 
-    const ler = el('button', { type: 'button' }, 'Ler e analisar planilha');
+    const ler = el('button', { type: 'button' }, icone('upload', 16), 'Ler e analisar planilha');
     ler.addEventListener('click', () => {
       if (!entrada.files[0]) { avisar('Escolha o arquivo .xlsx.', 'erro'); return; }
       executar(analisar, ler);
     });
-    $('#os-conteudo').replaceChildren(el('div', { class: 'painel' }, el('h2', {}, 'Importar planilha de Ordens de Serviço'),
-      el('p', { class: 'os-resumo-linha' }, 'Arquivo Excel com uma aba por operação (ARARIBÓIA, VALE DO ACARÁ, ALTO RIO GUAMÁ, BAFN). Cada aba é enviada para a sua própria missão: ' +
-        'o sistema sugere a missão pelo nome da aba e você confirma ou troca antes de gravar. A Operação de cada OS passa a ser o nome da missão escolhida (a coluna OPERAÇÃO da planilha é substituída). As colunas são reconhecidas pelo título, ' +
-        'inclusive as diferenças entre as abas. Números de OS e SEI são preservados exatamente como estão. OS já cadastradas não são duplicadas nem sobrescritas.'),
+    $('#os-conteudo').replaceChildren(cabSecao('Importar planilha de Ordens de Serviço'), el('div', { class: 'painel' },
+      el('p', { class: 'os-resumo-linha' }, 'Arquivo Excel com as abas de cada operação (ARARIBÓIA, VALE DO ACARÁ, ALTO RIO GUAMÁ, BAFN). As colunas são reconhecidas pelo título, ' +
+        'inclusive as diferenças entre as abas (MOTIVO, DATA INÍCIO, observação e relatório de embarque). Números de OS e SEI são preservados exatamente como estão. ' +
+        'OS já cadastradas não são duplicadas nem sobrescritas.'),
       el('div', { class: 'grade' }, campo('Arquivo Excel (.xlsx)', entrada), ler)), saida);
   };
 
@@ -1103,7 +961,12 @@
 
   iniciarPagina('ordens.html', async c => {
     ctx = c;
-    $('#pagina').replaceChildren(el('h1', {}, 'Ordens de Serviço'), el('div', { id: 'os-abas', class: 'os-abas', role: 'tablist' }), el('div', { id: 'os-conteudo' }));
+    $('#pagina').replaceChildren(
+      el('div', { class: 'pagina-cab' },
+        el('div', {}, el('h1', {}, 'Ordens de Serviço'), el('p', {}, c.missao ? 'Missão: ' + c.missao.nome : 'Gestão operacional de ordens de serviço')),
+        pode('os.editar') && UI.botao('mais', 'Nova OS', () => mostrar('cadastrar'))),
+      el('nav', { id: 'os-abas', class: 'os-nav', role: 'tablist', 'aria-label': 'Seções de Ordens de Serviço' }),
+      el('div', { id: 'os-conteudo' }));
     if (!c.pode('os.ver')) { $('#os-conteudo').replaceChildren(el('p', { class: 'alerta erro' }, 'Seu perfil não tem acesso ao módulo Ordens de Serviço.')); return; }
     try { opc = await API.chamar('os.opcoes'); }
     catch (e) { $('#os-conteudo').replaceChildren(el('p', { class: 'alerta erro' }, e.message)); return; }
