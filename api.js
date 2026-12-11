@@ -53,7 +53,7 @@
   async function enviar(rota, dados, opcoes) {
     const url = (window.FNSP_CONFIG || {}).API_URL;
     if (!url) throw new ErroApi('Configure a URL do backend em config.js.', 'CONFIG');
-    const corpo = { rota, token: sessao.token, missao: sessao.missao, dados: dados || {} };
+    const corpo = { rota, token: sessao.token, missao: opcoes.missao || sessao.missao, dados: dados || {} };   // opcoes.missao: grava em outra missão só nesta chamada
     if (opcoes.escrita) corpo.idEnvio = opcoes.idEnvio || novoIdEnvio();
 
     const controle = new AbortController();

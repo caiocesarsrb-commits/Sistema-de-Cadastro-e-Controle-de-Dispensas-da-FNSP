@@ -974,16 +974,42 @@
     return abas;
   }
 
+  // Sugere a missão de destino de cada aba pelo nome da aba, pela coluna OPERAÇÃO e pelo nome/localidade da missão.
+  const PALAVRAS_COMUNS = new Set(['OPERACAO', 'TI', 'TIS', 'DE', 'DO', 'DA', 'DOS', 'DAS', 'E', 'MA', 'PA', 'UF', 'BASE', 'FORCA', 'NACIONAL', 'ADMINISTRATIVA', 'MUNICIPIOS']);
+  const SEM_SIGLA = new Set(['DA', 'DE', 'DO', 'DAS', 'DOS', 'E', 'OPERACAO', 'TI', 'TIS']);
+  const palavras = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+
+  function sugerirMissao(p, lista) {
+    const tab = new Set(palavras([p.nomeAba].concat(p.linhas.slice(0, 5).map(l => l.operacao)).join(' ')).filter(w => !PALAVRAS_COMUNS.has(w)));
+    let melhor = '', pontos = 0, segundo = 0;
+    lista.forEach(m => {
+      const alvo = new Set(palavras([m.nome, m.localidade, m.uf].join(' ')));
+      const sigla = palavras(m.nome).filter(w => !SEM_SIGLA.has(w)).map(w => w[0]).join('');      // ex.: BAFNM
+      for (let n = 3; n <= sigla.length; n++) alvo.add(sigla.slice(0, n));                         // BAF, BAFN, BAFNM
+      let sc = 0; tab.forEach(w => { if (alvo.has(w)) sc += w.length; });
+      if (sc > pontos) { segundo = pontos; pontos = sc; melhor = m.idMissao; } else if (sc > segundo) segundo = sc;
+    });
+    return pontos > 0 && pontos > segundo ? melhor : '';
+  }
+
   SEC.importar = async function () {
     const entrada = el('input', { type: 'file', accept: '.xlsx' });
     const saida = el('div', {});
-    let pacotes = [], resultados = [];
+    const ativas = (ctx.missoes || []).filter(m => m.status === 'ATIVA');
+    const nomeMissao = id => ((ctx.missoes || []).find(m => m.idMissao === id) || {}).nome || '';
+    let pacotes = [], resultados = [], destinos = [];
 
-    function cartaoAba(p, r) {
+    function cartaoAba(p, r, i) {
       const s = r ? r.resumo : null;
       const stat = (t, v, cls) => el('div', { class: cls || '' }, el('strong', {}, String(v)), el('span', {}, t));
       const vazios = r ? Object.entries(r.camposSemPreenchimento).filter(([, n]) => n > 0).map(([c, n]) => c + ': ' + n).join(' · ') : '';
+      const sel = el('select', { 'aria-label': 'Missão de destino da aba ' + p.nomeAba },
+        el('option', { value: '' }, '— escolha a missão —'), ativas.map(m => el('option', { value: m.idMissao }, m.nome)));
+      sel.value = destinos[i] || '';
+      sel.addEventListener('change', () => executar(async () => { destinos[i] = sel.value; await analisarAba(i); desenhar(); }));
       return el('div', { class: 'os-import-aba' }, el('h3', {}, p.nomeAba),
+        campo('Importar esta aba para a missão', sel, true),
+        p.linhas.length && !destinos[i] ? el('p', { class: 'alerta' }, 'Escolha a missão de destino. Sem ela, esta aba não será importada.') : '',
         p.erros.length ? el('p', { class: 'alerta erro' }, p.erros.join(' ')) : '',
         s ? el('div', { class: 'os-import-stats' }, stat('Registros identificados', s.identificados), stat('Registros válidos', s.validos),
           stat('Novos', s.novos, 'bom'), stat('Já cadastrados', s.jaCadastrados), stat('Com inconsistência', s.rejeitados, s.rejeitados ? 'ruim' : ''),
@@ -1002,37 +1028,60 @@
               n.origem + ' → ' + n.destino, el('span', { class: 'quebra' }, n.observacoes || '—')]))) : '');
     }
 
+    /** Pacote da aba com a OPERAÇÃO de todas as linhas trocada pelo nome da missão de destino. */
+    function pacoteDaMissao(i) {
+      const nome = nomeMissao(destinos[i]);
+      return Object.assign({}, pacotes[i], { linhas: pacotes[i].linhas.map(l => Object.assign({}, l, { operacao: nome })) });
+    }
+
+    async function analisarAba(i) {
+      const p = pacotes[i];
+      resultados[i] = (p.linhas.length && destinos[i]) ? await API.chamar('os.importar.analisar', pacoteDaMissao(i), { escrita: true, missao: destinos[i] }) : null;
+    }
+
+    function desenhar() {
+      const novosDe = i => (resultados[i] ? resultados[i].resumo.novos : 0);
+      const totalNovos = pacotes.reduce((n, p, i) => n + novosDe(i), 0);
+      const resumo = pacotes.map((p, i) => novosDe(i) ? '• ' + p.nomeAba + ' → ' + nomeMissao(destinos[i]) + ': ' + novosDe(i) + ' OS' : '').filter(Boolean).join('\n');
+      const semDestino = pacotes.filter((p, i) => p.linhas.length && !destinos[i]).length;
+      const confirmar = el('button', { type: 'button', disabled: !totalNovos }, 'Confirmar importação (' + totalNovos + ' OS novas)');
+      confirmar.addEventListener('click', () => {
+        if (!confirm('Importar ' + totalNovos + ' ordem(ns) de serviço nova(s)?\n\n' + resumo)) return;
+        executar(gravar, confirmar);
+      });
+      const cancelar = el('button', { type: 'button', class: 'secundario', onclick: () => { entrada.value = ''; pacotes = []; resultados = []; destinos = []; saida.replaceChildren(); avisar('Importação cancelada. Nada foi gravado.'); } }, 'Cancelar');
+      saida.replaceChildren(el('h2', {}, 'Pré-visualização'),
+        el('p', { class: 'os-resumo-linha' }, 'Nada foi gravado ainda. Cada aba vai para a missão indicada abaixo (sugerida pelo nome da aba; você pode trocar). Confira e confirme ou cancele.'),
+        semDestino ? el('p', { class: 'alerta' }, semDestino + ' aba(s) sem missão escolhida não serão importadas.') : '',
+        pacotes.map((p, i) => cartaoAba(p, resultados[i], i)), el('div', { class: 'botoes' }, confirmar, cancelar));
+    }
+
     async function analisar() {
       pacotes = await lerWorkbookOS(entrada.files[0]);
       resultados = [];
-      for (const p of pacotes) {
-        resultados.push(p.linhas.length ? await API.chamar('os.importar.analisar', p, { escrita: true }) : null);
-      }
-      const totalNovos = resultados.reduce((n, r) => n + (r ? r.resumo.novos : 0), 0);
-      const confirmar = el('button', { type: 'button', disabled: !totalNovos }, 'Confirmar importação (' + totalNovos + ' OS novas)');
-      confirmar.addEventListener('click', () => {
-        if (!confirm('Importar ' + totalNovos + ' ordem(ns) de serviço nova(s) para a missão selecionada?')) return;
-        executar(gravar, confirmar);
-      });
-      const cancelar = el('button', { type: 'button', class: 'secundario', onclick: () => { entrada.value = ''; pacotes = []; resultados = []; saida.replaceChildren(); avisar('Importação cancelada. Nada foi gravado.'); } }, 'Cancelar');
-      saida.replaceChildren(el('h2', {}, 'Pré-visualização'),
-        el('p', { class: 'os-resumo-linha' }, 'Nada foi gravado ainda. Confira as abas abaixo e confirme ou cancele.'),
-        pacotes.map((p, i) => cartaoAba(p, resultados[i])), el('div', { class: 'botoes' }, confirmar, cancelar));
+      destinos = pacotes.map(p => sugerirMissao(p, ativas));
+      for (let i = 0; i < pacotes.length; i++) await analisarAba(i);
+      desenhar();
     }
 
     async function gravar() {
       const rel = { analisados: 0, importados: 0, jaCadastrados: 0, rejeitados: 0 };
+      const porAba = [];
       for (let i = 0; i < pacotes.length; i++) {
-        if (!resultados[i] || !resultados[i].resumo.novos) continue;
-        const r = await API.chamar('os.importar.confirmar', Object.assign({ confirmar: true }, pacotes[i]), { escrita: true, idEnvio: API.novoIdEnvio() });
+        if (!resultados[i] || !resultados[i].resumo.novos || !destinos[i]) continue;
+        const r = await API.chamar('os.importar.confirmar', Object.assign({ confirmar: true }, pacoteDaMissao(i)),
+          { escrita: true, idEnvio: API.novoIdEnvio(), missao: destinos[i] });
         Object.keys(rel).forEach(k => { rel[k] += r.relatorio[k] || 0; });
+        porAba.push([pacotes[i].nomeAba, nomeMissao(destinos[i]), r.relatorio.importados || 0]);
       }
-      entrada.value = ''; pacotes = []; resultados = [];
+      entrada.value = ''; pacotes = []; resultados = []; destinos = [];
       opc = await API.chamar('os.opcoes');
       avisar('Importação concluída.');
       saida.replaceChildren(el('h2', {}, 'Relatório da importação'),
         el('div', { class: 'os-import-stats' }, [['Analisados', rel.analisados], ['Importados', rel.importados], ['Já cadastrados', rel.jaCadastrados], ['Rejeitados', rel.rejeitados]]
           .map(([t, v]) => el('div', {}, el('strong', {}, String(v)), el('span', {}, t)))),
+        tab(['Aba', 'Missão de destino', 'OS importadas'], porAba),
+        el('p', { class: 'os-resumo-linha' }, 'Para ver as OS de outra missão, troque a missão no topo da página.'),
         el('div', { class: 'botoes' }, el('button', { onclick: () => irPara('consulta', {}) }, 'Ver ordens de serviço'),
           el('button', { class: 'secundario', onclick: () => irPara('pendencias', { situacao: 'ABERTAS' }) }, 'Ver pendências')));
     }
@@ -1043,9 +1092,9 @@
       executar(analisar, ler);
     });
     $('#os-conteudo').replaceChildren(el('div', { class: 'painel' }, el('h2', {}, 'Importar planilha de Ordens de Serviço'),
-      el('p', { class: 'os-resumo-linha' }, 'Arquivo Excel com as abas de cada operação (ARARIBÓIA, VALE DO ACARÁ, ALTO RIO GUAMÁ, BAFN). As colunas são reconhecidas pelo título, ' +
-        'inclusive as diferenças entre as abas (MOTIVO, DATA INÍCIO, observação e relatório de embarque). Números de OS e SEI são preservados exatamente como estão. ' +
-        'OS já cadastradas não são duplicadas nem sobrescritas.'),
+      el('p', { class: 'os-resumo-linha' }, 'Arquivo Excel com uma aba por operação (ARARIBÓIA, VALE DO ACARÁ, ALTO RIO GUAMÁ, BAFN). Cada aba é enviada para a sua própria missão: ' +
+        'o sistema sugere a missão pelo nome da aba e você confirma ou troca antes de gravar. A Operação de cada OS passa a ser o nome da missão escolhida (a coluna OPERAÇÃO da planilha é substituída). As colunas são reconhecidas pelo título, ' +
+        'inclusive as diferenças entre as abas. Números de OS e SEI são preservados exatamente como estão. OS já cadastradas não são duplicadas nem sobrescritas.'),
       el('div', { class: 'grade' }, campo('Arquivo Excel (.xlsx)', entrada), ler)), saida);
   };
 
