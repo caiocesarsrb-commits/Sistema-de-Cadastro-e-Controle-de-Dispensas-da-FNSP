@@ -38,7 +38,7 @@
     try { Object.keys(sessionStorage).filter(k => k.startsWith('fnsp_c_')).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
   }
 
-  /** chamar('rota', dados, {escrita:true, idEnvio}) → dados da resposta; lança ErroApi. */
+  /** chamar('rota', dados, {escrita:true, idEnvio, prazoMs}) → dados da resposta; lança ErroApi. */
   async function chamar(rota, dados, opcoes) {
     opcoes = opcoes || {};
     if (opcoes.escrita || ROTAS_QUE_LIMPAM_CACHE.includes(rota)) limparCache();
@@ -57,7 +57,8 @@
     if (opcoes.escrita) corpo.idEnvio = opcoes.idEnvio || novoIdEnvio();
 
     const controle = new AbortController();
-    const prazo = setTimeout(() => controle.abort(), 120000);
+    // Operações longas (ex.: apagar/mover com backup automático) podem pedir um prazo maior.
+    const prazo = setTimeout(() => controle.abort(), opcoes.prazoMs || 120000);
     let r;
     try {
       // text/plain evita a requisição de pré-verificação (CORS), que o Apps Script não atende.

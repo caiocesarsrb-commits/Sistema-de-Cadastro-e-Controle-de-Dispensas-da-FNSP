@@ -13,6 +13,9 @@
   let filtroDoc = { documental: 'INCOMPLETA' }, pagDoc = 1, porPagDoc = 10;
   let calAno = 0, calMes = 0, calOperacao = '';
   let relUltimo = null;
+  // Seleção para apagar / mover OS (MANUTENCAO_DADOS.gs). Vale entre páginas; nova pesquisa limpa.
+  const selOS = new Set();
+  let consEncontradas = 0, aoMudarSelecao = null;
 
   // ---------- Utilitários ----------
   const COR_OP = { FUTURA: 'azul', EM_ANDAMENTO: 'laranja', REALIZADA: 'verde', CANCELADA: 'cinza' };
@@ -69,6 +72,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
   const pode = p => ctx.ativa && ctx.pode(p);
+  const podeManutOS = () => pode('os.excluir') || pode('os.movimentar');
 
   // ---------- Navegação entre seções ----------
   const SECOES = [
@@ -464,7 +468,18 @@
       onclick: () => verOS(o.id) }, icone('olho', 17));
     const botEditar = pode('os.editar') && el('button', { type: 'button', class: 'btn-icone editar', 'data-dica': 'Editar OS',
       'aria-label': 'Editar a OS ' + o.numeroOs, onclick: () => executar(() => editarOS(o.id)) }, icone('lapis', 17));
-    const card = el('article', { class: 'os-card est-' + faixaOS(o) });
+    const card = el('article', { class: 'os-card est-' + faixaOS(o) + (selOS.has(o.id) ? ' selecionado' : '') });
+    let caixaSel = '';
+    if (podeManutOS()) {
+      const c = el('input', { type: 'checkbox', 'aria-label': 'Selecionar a OS ' + o.numeroOs });
+      c.checked = selOS.has(o.id);
+      c.addEventListener('change', () => {
+        if (c.checked) selOS.add(o.id); else selOS.delete(o.id);
+        card.classList.toggle('selecionado', c.checked);
+        if (aoMudarSelecao) aoMudarSelecao();
+      });
+      caixaSel = el('label', { class: 'os-card-sel' }, c, 'Selecionar');
+    }
     const toggle = el('button', { type: 'button', class: 'os-card-toggle', 'aria-expanded': 'false', onclick: () => {
       const aberto = card.classList.toggle('aberto');
       toggle.setAttribute('aria-expanded', String(aberto));
@@ -472,6 +487,7 @@
     } }, el('span', {}, 'Mais detalhes'), icone('baixo', 14));
     card.append(
       el('div', { class: 'os-card-id' },
+        caixaSel,
         el('span', { class: 'os-rotulo' }, 'Nº da OS'),
         el('button', { type: 'button', class: 'link os-numero', onclick: () => verOS(o.id) }, o.numeroOs),
         el('span', { class: 'os-card-data' }, icone('calendar', 14), dt(o.data))),
@@ -546,7 +562,7 @@
     }
     function removerFiltro(k) {
       delete filtroCons[k]; if (f.elements[k]) f.elements[k].value = '';
-      pagCons = 1; executar(carregar);
+      pagCons = 1; selOS.clear(); executar(carregar);
     }
     function desenharChips() {
       const ks = Object.keys(filtroCons).filter(k => filtroCons[k]);
@@ -558,18 +574,47 @@
     }
 
     const lista = el('div', {});
-    let todas = [];
+    let todas = [], idsPagina = [];
+    const barraManut = el('div', { class: 'manut-barra os-no-print', hidden: true });
+    const opcoesManut = () => ({
+      selecionados: [...selOS], filtros: Object.assign({}, filtroCons), encontrados: consEncontradas, operacoes: opc.operacoes,
+      depois: async () => {
+        selOS.clear();
+        try { opc = await API.chamar('os.opcoes'); } catch (e) { /* mantém as opções anteriores */ }
+        await executar(carregar);
+      }
+    });
+    function pintarBarraManut() {
+      if (!podeManutOS()) { barraManut.hidden = true; return; }
+      const n = selOS.size, todosPagina = idsPagina.length && idsPagina.every(id => selOS.has(id));
+      barraManut.hidden = false;
+      barraManut.classList.toggle('tem-selecao', n > 0);
+      barraManut.replaceChildren(
+        el('span', { class: 'manut-contagem' }, icone('checkLista', 16), n ? n + ' OS marcada(s)' : 'Marque OS na lista ou use a pesquisa'),
+        idsPagina.length ? el('button', { type: 'button', class: 'secundario', onclick: () => {
+          idsPagina.forEach(id => { if (todosPagina) selOS.delete(id); else selOS.add(id); }); desenhar();
+        } }, todosPagina ? 'Desmarcar esta página' : 'Marcar esta página') : '',
+        n ? el('button', { type: 'button', class: 'secundario', onclick: () => { selOS.clear(); desenhar(); } }, 'Limpar seleção') : '',
+        el('span', { class: 'manut-espaco' }),
+        pode('os.movimentar') && el('button', { type: 'button', class: 'secundario', onclick: ev => executar(() => MANUT.moverOS(opcoesManut()), ev.currentTarget) },
+          icone('mover', 16), 'Mover para outra missão'),
+        pode('os.excluir') && el('button', { type: 'button', class: 'perigo', onclick: () => MANUT.apagarOS(opcoesManut()) },
+          icone('lixeira', 16), 'Apagar'));
+    }
+    aoMudarSelecao = pintarBarraManut;
     function desenhar() {
       const ordenadas = ordenar(todas, ordemCons), total = ordenadas.length;
       const rec = recortar(ordenadas, pagCons, porPagCons);
       pagCons = rec.pagina;
+      idsPagina = rec.itens.map(o => o.id);
+      pintarBarraManut();
       const seletorOrdem = el('select', { 'aria-label': 'Ordenar por', onchange: ev => { ordemCons = ev.target.value; pagCons = 1; desenhar(); } },
         ORDENS.map(([v, t]) => el('option', { value: v }, t)));
       seletorOrdem.value = ordemCons;
       const barra = el('div', { class: 'resultados-barra' },
         el('span', { class: 'total' }, total + (total === 1 ? ' ordem de serviço encontrada' : ' ordens de serviço encontradas')),
         el('label', {}, 'Ordenar por', seletorOrdem));
-      lista.replaceChildren(barra,
+      lista.replaceChildren(barra, barraManut,
         total ? el('div', { class: 'os-lista' }, rec.itens.map(cartaoOS))
           : estadoVazio('caixa', 'Nenhuma ordem de serviço encontrada', 'Ajuste ou limpe os filtros para ampliar a pesquisa.'),
         total ? paginador({ total, pagina: pagCons, porPagina: porPagCons, rotulo: 'ordens de serviço',
@@ -578,10 +623,11 @@
     }
     async function carregar() {
       todas = await buscarTodas('os.listar', { filtros: filtroCons, ordem: 'data_desc' }, 'ordens');
+      consEncontradas = todas.length;
       desenharChips(); desenhar();
     }
-    f.addEventListener('submit', ev => { ev.preventDefault(); filtroCons = lerForm(f); pagCons = 1; executar(carregar); });
-    f.addEventListener('reset', () => setTimeout(() => { filtroCons = {}; ordemCons = 'data_desc'; pagCons = 1; executar(carregar); }));
+    f.addEventListener('submit', ev => { ev.preventDefault(); filtroCons = lerForm(f); pagCons = 1; selOS.clear(); executar(carregar); });
+    f.addEventListener('reset', () => setTimeout(() => { filtroCons = {}; ordemCons = 'data_desc'; pagCons = 1; selOS.clear(); executar(carregar); }));
     btnAv.addEventListener('click', () => abrirAvancado(avancados.hidden));
     abrirAvancado(avancadoAberto || ativosAv() > 0);
     pintarBotaoAvancado();

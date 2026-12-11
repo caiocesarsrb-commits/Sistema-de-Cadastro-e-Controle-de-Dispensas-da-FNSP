@@ -1,0 +1,82 @@
+/* =========================================================
+   FNSP — Apagar e movimentar efetivo e ordens de serviço
+   Carregado em efetivo.html e ordens.html, depois do style.css.
+   ========================================================= */
+
+/* ---------- Barra de ações em massa ---------- */
+.manut-barra {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 10px 0 12px; padding: 10px 12px;
+  background: #fff; border: 1px solid var(--linha, #e3e9e5); border-radius: 12px;
+  box-shadow: var(--sombra-sm, 0 1px 2px rgba(19, 55, 36, .05));
+}
+.manut-barra.tem-selecao { border-color: #b9d3c3; background: #f6fbf8; }
+.manut-barra button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; }
+.manut-contagem { display: inline-flex; align-items: center; gap: 7px; color: #3b4d43; font-size: .86rem; font-weight: 700; }
+.manut-espaco { flex: 1 1 auto; }
+
+/* Caixa de seleção na tabela do efetivo e nos cartões de OS */
+th.col-sel, td.col-sel { width: 34px; text-align: center; }
+.os-card-sel { flex-direction: row; align-items: center; gap: 6px; margin: 0 0 2px; color: #6b7b72; font-size: .7rem; font-weight: 700; cursor: pointer; }
+.os-card.selecionado { border-color: #8fb69b; background: #f6fbf8; }
+
+/* ---------- Janela ---------- */
+dialog.manut-dialog { width: min(900px, 96vw); }
+.manut { display: flex; flex-direction: column; gap: 12px; }
+.manut .alerta { margin: 0; }
+.manut-dica { margin: 0; color: #64746b; font-size: .82rem; }
+.manut-escopo { margin: 0; padding: 10px 12px; border: 1px solid var(--linha, #e3e9e5); border-radius: 10px; }
+.manut-escopo legend { padding: 0 6px; color: #203c2c; font-size: .86rem; font-weight: 800; }
+.manut-opcao { flex-direction: row; align-items: center; gap: 8px; margin: 4px 0; font-weight: 500; cursor: pointer; }
+.manut-opcao.desabilitada { opacity: .5; cursor: default; }
+.manut-check { margin: 0; font-weight: 600; }
+.manut-nome { display: flex; flex-direction: column; gap: 6px; }
+.manut-destino { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; color: #203c2c; }
+.manut-ok { display: flex; align-items: center; gap: 6px; }
+
+/* Prévia */
+.manut-previa { padding: 12px; background: #f7faf8; border: 1px dashed #cfdcd4; border-radius: 10px; }
+.manut-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 0 0 8px; }
+.manut-kpi { display: flex; flex-direction: column; padding: 8px 10px; background: #fff; border: 1px solid #e3e9e5; border-radius: 9px; }
+.manut-kpi strong { color: #172b20; font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.manut-kpi span { color: #64746b; font-size: .7rem; font-weight: 700; }
+.manut-kpi.destaque { border-color: #9cc5ab; background: #eef7f1; }
+.manut-kpi.destaque strong { color: #14532d; }
+.manut-kpi.atencao { border-color: #f1c4c4; background: #fff6f6; }
+.manut-kpi.atencao strong { color: #991b1b; }
+.manut-bloq, .manut-amostra { margin-top: 8px; font-size: .82rem; }
+.manut-bloq summary { color: #991b1b; font-weight: 700; cursor: pointer; }
+.manut-amostra summary { color: #315c43; font-weight: 700; cursor: pointer; }
+.manut-bloq ul, .manut-amostra ul { margin: 6px 0 0; padding-left: 18px; max-height: 180px; overflow-y: auto; }
+.manut-grupo { padding: 10px 0; border-bottom: 1px solid #e3e9e5; }
+.manut-grupo:last-child { border-bottom: 0; }
+.manut-grupo h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; color: #203c2c; font-size: .92rem; }
+.manut-seta { display: inline-flex; color: #7a9a87; }
+
+/* Confirmação e resultado */
+.manut-confirmacao .grade { margin-top: 10px; }
+.manut-status:empty { display: none; }
+.manut-status .alerta { display: flex; align-items: center; gap: 6px; }
+.manut-resultado { display: flex; flex-direction: column; gap: 8px; }
+.manut-resultado code { user-select: all; }
+.manut-lista-grupos { margin: 0; padding-left: 18px; font-size: .84rem; }
+.manut-lista-grupos li.erro { color: #991b1b; font-weight: 600; }
+
+/* Tabela de operações (mover OS por operação) */
+.manut-operacoes .botoes { margin: 0 0 8px; }
+.manut-tabela td { white-space: normal; vertical-align: middle; font-size: .82rem; }
+.manut-tabela td b { display: block; }
+.manut-tabela select, .manut-tabela input:not([type="checkbox"]) { min-width: 180px; width: 100%; }
+.manut-tag { display: inline-block; margin: 3px 4px 0 0; padding: 1px 7px; border-radius: 999px; background: #eef1ef; color: #4b5563; font-size: .66rem; font-weight: 700; }
+.manut-tag.sug { background: #e8f3ec; color: #14532d; }
+
+@media (max-width: 700px) {
+  .manut-barra { gap: 6px; }
+  .manut-barra button { flex: 1 1 auto; }
+  .manut-espaco { display: none; }
+  .manut-tabela select, .manut-tabela input:not([type="checkbox"]) { min-width: 0; }
+  td.col-sel { width: auto; text-align: left; }
+}
+
+/* Ícone + texto nos botões da janela */
+dialog.manut-dialog .acoes button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }

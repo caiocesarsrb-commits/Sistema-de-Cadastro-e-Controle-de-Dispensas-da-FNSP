@@ -10,6 +10,7 @@
   <title>Efetivo · FNSP</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="shell-institucional.css">
+  <link rel="stylesheet" href="manutencao.css?v=1">
 </head>
 <body>
   <nav id="lateral"></nav>
@@ -33,14 +34,16 @@
         <button class="secundario" data-formato="XLSX" data-todos="1">Excel (todo o efetivo)</button>
         <button class="secundario" data-formato="CSV" data-todos="1">CSV (todo o efetivo)</button>
       </div>
+      <div id="manutencao" class="manut-barra" hidden></div>
       <div class="rolagem"><table id="tabela" class="tabela-cartao"></table></div>
       <div id="paginacao" class="botoes"></div>
     </main>
   </div>
   <script defer src="config.js"></script>
-  <script defer src="api.js"></script>
+  <script defer src="api.js?v=2"></script>
   <script defer src="app.js"></script>
   <script defer src="planilha.js"></script>
-  <script defer src="efetivo.js"></script>
+  <script defer src="manutencao.js?v=1"></script>
+  <script defer src="efetivo.js?v=2"></script>
 </body>
 </html>
