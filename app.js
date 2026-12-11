@@ -178,7 +178,8 @@
         el('label', {}, 'Missão ', seletor),
         el('span', { class: 'usuario', title: usuario.nome + ' · ' + usuario.perfil },
           el('span', { class: 'usuario-nome' }, usuario.nome), el('span', { class: 'usuario-perfil' }, usuario.perfil)),
-        el('a', { href: 'login.html?trocar=1', class: 'alterar-senha' }, 'Alterar senha'),
+        // "Alterar senha" aparece somente na tela de Usuários
+        pagina === 'usuarios.html' && el('a', { href: 'login.html?trocar=1', class: 'alterar-senha' }, 'Alterar senha'),
         el('button', { class: 'secundario sair', onclick: async () => {
           try { await API.chamar('auth.logout'); } catch (e) {}
           API.sessao.limpar(); location.href = 'login.html';
