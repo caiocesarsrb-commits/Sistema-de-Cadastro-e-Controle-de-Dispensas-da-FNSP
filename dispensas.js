@@ -1,5 +1,7 @@
+// dispensas.js — v1.3 (botão Excluir + diagnóstico de versão/permissão)
 (function () {
   'use strict';
+  const VERSAO = '1.3';
   const { $, el, campo, tabela, selo, dataBR, avisar, executar, modal, iniciarPagina } = APP;
   const STATUS = ['AGENDADA', 'EM DISPENSA', 'APRESENTAÇÃO PENDENTE', 'ATRASADO', 'RETORNOU', 'CANCELADO'];
   let ctx, tipos = [], filtros = {}, pagina = 1;
@@ -200,6 +202,11 @@
 
   iniciarPagina('dispensas.html', async c => {
     ctx = c;
+    // Diagnóstico: confirma no console (F12) qual versão está carregada e se a sessão tem a permissão de excluir.
+    try {
+      console.info('[dispensas.js v' + VERSAO + '] missão ativa:', !!c.ativa,
+        '| dispensas.excluir:', !!c.pode('dispensas.excluir'));
+    } catch (e) { console.warn('[dispensas.js v' + VERSAO + '] não foi possível verificar permissões.', e); }
     const pre = API.chamar('pesquisa.dispensas', { filtros, pagina });
     pre.catch(() => {});
     tipos = (await API.chamar('tipos.listar')).tipos;
