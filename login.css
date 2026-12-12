@@ -11,15 +11,16 @@ body.pagina-login main.login { margin: auto; width: min(440px, 100%); padding: 0
 
 /* Cabeçalho institucional */
 body.pagina-login .login-cab { background: linear-gradient(180deg, #262f29 0%, var(--lg-grafite) 100%); padding: 22px 26px 0; }
-body.pagina-login .cab-marca { display: flex; align-items: center; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,.12); }
+body.pagina-login .cab-marca { display: flex; align-items: flex-start; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,.12); }
 body.pagina-login .emblema { display: block; flex: none; width: 86px; height: auto; margin: 0; }
-body.pagina-login .cab-textos { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-body.pagina-login .cab-fn { color: var(--lg-amarelo); font-size: 1.5rem; font-weight: 800; letter-spacing: .1em; line-height: 1.1; }
-body.pagina-login main.login h1 { margin: 0; padding: 0; color: #fff; text-align: left; font-size: 1.05rem; font-weight: 800; line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
-body.pagina-login .cab-sub { color: #c9d2cc; font-size: .7rem; font-weight: 500; letter-spacing: .07em; line-height: 1.35; }
+body.pagina-login .cab-textos { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
+body.pagina-login .cab-fn { color: var(--lg-amarelo); font-size: 1.5rem; font-weight: 800; letter-spacing: .1em; line-height: 1; white-space: nowrap; }
+@supports (text-box: trim-both cap alphabetic) { body.pagina-login .cab-fn { text-box: trim-both cap alphabetic; } }
+body.pagina-login main.login h1 { margin: 0; padding: 0; color: #fff; text-align: center; font-size: 1.05rem; font-weight: 800; line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
+body.pagina-login .cab-sub { color: #c9d2cc; font-size: .7rem; font-weight: 500; letter-spacing: .07em; line-height: 1.35; text-align: center; }
 body.pagina-login .cab-institucional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 11px 0 13px; }
-body.pagina-login .cab-sistema { color: #d2d9d4; font-size: .7rem; font-weight: 800; letter-spacing: .16em; }
-body.pagina-login .selo-restrito { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; background: #1f5a36; border: 1px solid #3a8a5b; border-radius: 999px; color: #e3f7ea; font-size: .64rem; font-weight: 700; letter-spacing: .12em; white-space: nowrap; }
+body.pagina-login .cab-sistema { display: inline-flex; align-items: center; min-height: 24px; color: #d2d9d4; font-size: .7rem; font-weight: 800; letter-spacing: .16em; line-height: 1; }
+body.pagina-login .selo-restrito { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; padding: 0 11px; background: #1f5a36; border: 1px solid #3a8a5b; border-radius: 999px; color: #e3f7ea; font-size: .64rem; font-weight: 700; letter-spacing: .12em; line-height: 1; white-space: nowrap; }
 body.pagina-login .selo-restrito i { width: 7px; height: 7px; border-radius: 50%; background: #5fd08a; box-shadow: 0 0 6px #5fd08a; }
 
 /* Área de autenticação */
@@ -62,6 +63,9 @@ body.pagina-login .rodape-autor { color: var(--lg-amarelo); font-size: 1.2rem; f
   body.pagina-login main.login h1 { font-size: .95rem; }
   body.pagina-login .cab-fn { font-size: 1.25rem; letter-spacing: .08em; }
   body.pagina-login .cab-sub { font-size: .62rem; letter-spacing: .04em; }
+  body.pagina-login .cab-textos { gap: 5px; }
+  body.pagina-login .cab-sistema { font-size: .62rem; letter-spacing: .1em; }
+  body.pagina-login .selo-restrito { gap: 5px; padding: 0 9px; font-size: .58rem; letter-spacing: .08em; }
   body.pagina-login .login-corpo { padding: 24px 18px 26px; }
   body.pagina-login main.login h2.boas-vindas { font-size: 1rem; letter-spacing: .06em; }
   body.pagina-login .rodape-autor { font-size: 1.1rem; }
@@ -70,5 +74,6 @@ body.pagina-login .rodape-autor { color: var(--lg-amarelo); font-size: 1.2rem; f
   body.pagina-login .emblema { width: 54px; }
   body.pagina-login main.login h1 { font-size: .85rem; }
   body.pagina-login .cab-fn { font-size: 1.05rem; letter-spacing: .05em; }
-  body.pagina-login .cab-institucional { justify-content: flex-start; }
+  body.pagina-login .cab-sistema { font-size: .56rem; letter-spacing: .06em; }
+  body.pagina-login .selo-restrito { gap: 4px; padding: 0 7px; font-size: .54rem; letter-spacing: .05em; }
 }
