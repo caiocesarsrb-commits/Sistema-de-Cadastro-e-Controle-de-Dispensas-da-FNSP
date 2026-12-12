@@ -20,7 +20,8 @@ nav#lateral {
 nav#lateral strong {
   padding: 4px 8px 18px; margin-bottom: 6px;
   border-bottom: 1px solid rgba(255, 255, 255, .09);
-  font-size: .86rem; letter-spacing: .08em; line-height: 1.2;
+  font-size: .86rem; font-weight: 800; letter-spacing: .08em; line-height: 1.2;
+  color: #F2C629; text-transform: uppercase;
 }
 nav#lateral strong::before { width: 30px; height: 35px; }
 nav#lateral a {
@@ -101,3 +102,21 @@ nav#lateral a[href$="relatorios.html"] { --ico: url("data:image/svg+xml,%3Csvg%2
 nav#lateral a[href$="regras.html"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M13%205h8%22/%3E%3Cpath%20d=%22M13%2012h8%22/%3E%3Cpath%20d=%22M13%2019h8%22/%3E%3Cpath%20d=%22m3%2017%202%202%204-4%22/%3E%3Cpath%20d=%22m3%207%202%202%204-4%22/%3E%3C/svg%3E"); }
 nav#lateral a[href$="usuarios.html"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M20%2013c0%205-3.5%207.5-7.66%208.95a1%201%200%200%201-.67-.01C7.5%2020.5%204%2018%204%2013V6a1%201%200%200%201%201-1c2%200%204.5-1.2%206.24-2.72a1.17%201.17%200%200%201%201.52%200C14.51%203.81%2017%205%2019%205a1%201%200%200%201%201%201z%22/%3E%3C/svg%3E"); }
 
+
+/* ---------- Ajustes de identidade (marca e grupo "Visão geral") ---------- */
+/* Marca amarela e em caixa alta também no cabeçalho (telas pequenas) */
+.topo-marca { color: #F2C629; text-transform: uppercase; }
+
+/* "Visão geral": amarelo, caixa alta e centralizado */
+nav#lateral .menu-grupo:first-of-type { text-align: center; color: #F2C629; text-transform: uppercase; }
+
+/* Desktop: o bloco da marca ocupa a mesma altura do cabeçalho (58px),
+   então a linha abaixo de "FNSP · DISPENSAS" fica alinhada com a base da barra da "Missão".
+   O texto alinha com o topo do brasão. */
+@media (min-width: 901px) {
+  nav#lateral { padding-top: 0; }
+  nav#lateral strong {
+    box-sizing: border-box; height: 58px; margin-bottom: 10px;
+    padding: 11px 8px 0; align-items: flex-start; line-height: 1;
+  }
+}
