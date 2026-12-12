@@ -8,37 +8,59 @@
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <title>Entrar · FNSP</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261212b">
 </head>
 <body class="pagina-login">
   <main class="login">
-    <div class="login-faixa">
-      <svg class="faixa-logo" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2 21V3h6v18M8 3h4v18M12 7h5v14M17 3h7v18"/></svg>
-      <h1>Controle de Dispensas</h1>
+
+    <!-- Cabeçalho institucional -->
+    <div class="login-cab">
+      <div class="cab-marca">
+        <img class="emblema" src="emblema.png" alt="Brasão da Força Nacional" width="150" height="174">
+        <div class="cab-textos">
+          <span class="cab-fn">FORÇA NACIONAL</span>
+          <h1>GESTÃO DE EFETIVO</h1>
+          <span class="cab-sub">CADASTRO E CONTROLE DE DISPENSAS</span>
+        </div>
+      </div>
+      <div class="cab-institucional">
+        <span class="cab-sistema">SISTEMA INSTITUCIONAL</span>
+        <span class="selo-restrito"><i aria-hidden="true"></i>ACESSO RESTRITO</span>
+      </div>
     </div>
+
+    <!-- Área de autenticação -->
     <div class="login-corpo">
-      <p></p>
-      <p></p>
-      <img class="emblema" src="emblema.png" alt="Emblema Força Nacional" width="150" height="174">
+      <h2 class="boas-vindas">BEM-VINDO AO SISTEMA</h2>
+      <p class="subtitulo">Gestão, controle e acompanhamento do efetivo.</p>
+
       <form id="form-login">
-      <label class="campo"><span class="so-leitor">CIM</span>
-        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><input name="cim" inputmode="numeric" pattern="[0-9 ]+" required autocomplete="username" placeholder="CIM"></span></label>
-      <label class="campo"><span class="so-leitor">Senha</span>
-        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="senha" type="password" required maxlength="128" autocomplete="current-password" placeholder="Senha"></span></label>
-        <button class="botao-entrar">Entrar</button>
+        <label class="campo"><span class="so-leitor">CIM</span>
+          <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><input name="cim" inputmode="numeric" pattern="[0-9 ]+" required autocomplete="username" placeholder="Identificação CIM"></span></label>
+        <label class="campo"><span class="so-leitor">Senha</span>
+          <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="senha" type="password" required maxlength="128" autocomplete="current-password" placeholder="Identificação Senha"></span></label>
+        <button class="botao-entrar">ENTRAR NO SISTEMA</button>
         <p class="dica-login">Esqueceu a senha? Entre em contato com o administrador.</p>
       </form>
+
       <form id="form-trocar" hidden>
         <h2>Alterar senha</h2>
-      <label class="campo"><span class="so-leitor">Senha atual</span>
-        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="atual" type="password" required autocomplete="current-password" placeholder="Senha atual"></span></label>
-      <label class="campo"><span class="so-leitor">Nova senha (letras e números)</span>
-        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="nova" type="password" required minlength="8" autocomplete="new-password" placeholder="Nova senha (letras e números)"></span></label>
-      <label class="campo"><span class="so-leitor">Repetir nova senha</span>
-        <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="confirma" type="password" required autocomplete="new-password" placeholder="Repetir nova senha"></span></label>
-        <button class="botao-entrar">Salvar nova senha</button>
+        <label class="campo"><span class="so-leitor">Senha atual</span>
+          <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="atual" type="password" required autocomplete="current-password" placeholder="Senha atual"></span></label>
+        <label class="campo"><span class="so-leitor">Nova senha (letras e números)</span>
+          <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="nova" type="password" required minlength="8" autocomplete="new-password" placeholder="Nova senha (letras e números)"></span></label>
+        <label class="campo"><span class="so-leitor">Repetir nova senha</span>
+          <span class="caixa-icone"><svg class="icone-campo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input name="confirma" type="password" required autocomplete="new-password" placeholder="Repetir nova senha"></span></label>
+        <button class="botao-entrar">SALVAR NOVA SENHA</button>
       </form>
     </div>
+
+    <!-- Rodapé com crédito de desenvolvimento -->
+    <div class="login-rodape">
+      <span class="rodape-rotulo">CRIADO POR</span>
+      <strong class="rodape-autor">CB PM RO CAIO</strong>
+    </div>
+
   </main>
   <script defer src="config.js"></script>
   <script defer src="api.js?v=20261212a"></script>
