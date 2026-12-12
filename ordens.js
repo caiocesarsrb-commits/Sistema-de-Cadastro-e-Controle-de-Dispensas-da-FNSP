@@ -318,6 +318,8 @@
 
     const cancelada = o.operacional === 'CANCELADA';
     const acoes = [
+      ctx.pode('os.exportar') && UI.botao('impressora', 'Imprimir OS', () => executar(() => OSDOC.imprimir(o,
+        rotulo('relatorio', o.relatorioStatus) + (o.relatorioNumero ? ' · ' + o.relatorioNumero : ''))), 'secundario'),
       pode('os.editar') && UI.botao('pencil', 'Editar', () => executar(() => editarOS(o.id))),
       pode('os.cancelar') && UI.botao(cancelada ? 'desfazer' : 'cancelar', cancelada ? 'Reativar movimentação' : 'Cancelar movimentação',
         () => cancelarOS(o, cancelada), cancelada ? 'secundario' : 'perigo')];
