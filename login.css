@@ -16,7 +16,7 @@ body.pagina-login .emblema { display: block; flex: none; width: 86px; height: au
 body.pagina-login .cab-textos { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; align-self: stretch; gap: 6px; min-width: 0; text-align: center; }
 body.pagina-login .cab-fn { color: var(--lg-amarelo); font-size: 1.5rem; font-weight: 800; letter-spacing: .1em; line-height: 1; white-space: nowrap; }
 @supports (text-box: trim-both cap alphabetic) { body.pagina-login .cab-fn { text-box: trim-both cap alphabetic; } }
-body.pagina-login main.login h1 { margin: 0; padding: 0; color: #fff; text-align: center; font-size: 1.05rem; font-weight: 800; line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
+body.pagina-login main.login h1 { margin: 6px 0 0; padding: 0; color: #fff; text-align: center; font-size: 1.05rem; font-weight: 800; line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
 body.pagina-login .cab-sub { margin-top: auto; color: #c9d2cc; font-size: .7rem; font-weight: 500; letter-spacing: .07em; line-height: 1.35; text-align: center; }
 body.pagina-login .cab-institucional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 11px 0 13px; }
 body.pagina-login .cab-sistema { display: inline-flex; align-items: center; min-height: 24px; color: #d2d9d4; font-size: .7rem; font-weight: 800; letter-spacing: .16em; line-height: 1; }
