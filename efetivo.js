@@ -172,6 +172,9 @@
     }, botao);
   }
 
+  // Pede já, em paralelo com a moldura da página, a 1ª página da lista (carregar() recebe a resposta em andamento).
+  API.pre('efetivo.listar', { filtros: {}, pagina: 1 });
+
   iniciarPagina('efetivo.html', async c => {
     ctx = c;
     const f = $('#filtros');

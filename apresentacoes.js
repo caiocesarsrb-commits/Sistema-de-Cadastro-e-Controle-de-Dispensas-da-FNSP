@@ -53,6 +53,8 @@
     }, ok));
   }
 
+  API.pre('apresentacoes.listar', { status: 'PENDENTES' });   // filtro inicial de carregar()
+
   iniciarPagina('apresentacoes.html', async c => {
     ctx = c;
     const f = el('form', { class: 'painel' }, el('div', { class: 'grade' },

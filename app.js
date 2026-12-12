@@ -153,7 +153,13 @@
     opcoes = opcoes || {};
     if (!API.sessao.token) { location.href = 'login.html'; return; }
     await executar(async () => {
-      const [{ usuario }, { missoes }] = await Promise.all([API.chamar('auth.sessao'), API.chamar('missoes.listar')]);
+      // Uma única chamada (app.iniciar) traz usuário + missões; antes eram duas (auth.sessao + missoes.listar).
+      const ini = await API.chamar('app.iniciar');
+      const usuario = ini.usuario;
+      let missoes = ini.missoes || [];
+      if (!missoes.length && !usuario.trocarSenha) {     // sem missões (ou perfil sem 'missoes.ver'): tenta o caminho antigo
+        try { missoes = (await API.chamar('missoes.listar')).missoes || []; } catch (e) {}
+      }
       if (usuario.trocarSenha) { location.href = 'login.html?trocar=1'; return; }
       const pode = p => usuario.permissoes.includes(p);
       if (!missoes.some(m => m.idMissao === API.sessao.missao)) {

@@ -82,6 +82,10 @@
     $('#conteudo').replaceChildren(...nodes);
   }
 
+  // Pede já, em paralelo com a moldura da página, o que carregar() vai usar.
+  API.pre('regras.listar', {});
+  API.pre('tipos.listar', {});
+
   iniciarPagina('regras.html', async c => {
     ctx = c;
     $('#pagina').replaceChildren(el('h1', {}, 'Regras e parâmetros'), el('div', { id: 'conteudo' }));

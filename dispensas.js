@@ -200,6 +200,10 @@
     });
   }
 
+  // Pede já, em paralelo com a moldura da página, o que a tela vai usar (o código abaixo recebe a resposta em andamento).
+  API.pre('pesquisa.dispensas', { filtros: {}, pagina: 1 });
+  API.pre('tipos.listar', {});
+
   iniciarPagina('dispensas.html', async c => {
     ctx = c;
     // Diagnóstico: confirma no console (F12) qual versão está carregada e se a sessão tem a permissão de excluir.

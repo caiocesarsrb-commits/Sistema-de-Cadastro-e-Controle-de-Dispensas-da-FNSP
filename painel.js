@@ -93,9 +93,10 @@
     if (visaoOS !== undefined) return visaoOS;
     if (!ctxPainel || !ctxPainel.pode('os.ver')) return (visaoOS = null);
     try {
-      const [p, todas] = await Promise.all([API.chamar('os.painel', {}),
-        UI.buscarTodas('os.listar', { filtros: {}, ordem: 'data_desc' }, 'ordens')]);
-      visaoOS = { p, lista: todas.lista, opc: await API.chamar('os.opcoes') };
+      // os.opcoes entra no mesmo Promise.all (antes esperava as outras terminarem: uma rodada a mais).
+      const [p, todas, opc] = await Promise.all([API.chamar('os.painel', {}),
+        UI.buscarTodas('os.listar', { filtros: {}, ordem: 'data_desc' }, 'ordens'), API.chamar('os.opcoes')]);
+      visaoOS = { p, lista: todas.lista, opc };
     } catch (e) {
       visaoOS = (e && e.codigo === 'SEM_PERMISSAO') ? null : { erro: (e && e.message) || 'Não foi possível carregar as ordens de serviço.' };
     }
@@ -305,6 +306,10 @@
       UI.navCalendario({ ano, mes, ir: (a, m) => executar(() => calendario(a, m)) }),
       grade, leg, el('p', { class: 'cal-dica' }, 'Clique em um dia para ver os profissionais afastados e os detalhes de cada dispensa.'));
   }
+
+  // Pede já, em paralelo com a moldura da página, o resumo e o calendário do mês atual.
+  API.pre('dashboard.resumo', {});
+  { const h = hojeISO(); API.pre('calendario.consultar', { ano: Number(h.slice(0, 4)), mes: Number(h.slice(5, 7)) }); }
 
   iniciarPagina('painel.html', async c => {
     ctxPainel = c;

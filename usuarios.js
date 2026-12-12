@@ -78,6 +78,8 @@
     $('#tabela').replaceChildren(tabela(['CIM', 'Nome', 'Perfil', 'Situação', 'Último acesso', 'Ações'], linhas));
   }
 
+  API.pre('usuarios.listar', {});
+
   iniciarPagina('usuarios.html', async c => {
     ctx = c;
     $('#pagina').replaceChildren(el('div', { class: 'cabecalho' }, el('h1', {}, 'Usuários'),

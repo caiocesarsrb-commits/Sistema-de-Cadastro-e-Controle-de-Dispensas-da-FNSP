@@ -1019,6 +1019,10 @@
   // ---------- Início ----------
   const lerHash = () => { const o = {}; new URLSearchParams(location.hash.replace(/^#/, '')).forEach((v, k) => { o[k] = v; }); return o; };
 
+  // Pede já, em paralelo com a moldura da página, as opções e (se a seção inicial for o painel) o painel de OS.
+  API.pre('os.opcoes', {});
+  { const h0 = new URLSearchParams(location.hash.replace(/^#/, '')); if (!h0.get('secao') || h0.get('secao') === 'painel') API.pre('os.painel', {}); }
+
   iniciarPagina('ordens.html', async c => {
     ctx = c;
     $('#pagina').replaceChildren(

@@ -71,9 +71,11 @@
     }
   }
 
+  API.pre('missoes.obter', {});
+
   iniciarPagina('missoes.html', async c => {
     ctx = c;
-    const r = await API.chamar('missoes.listar');
+    const r = await API.chamar('app.iniciar');           // mesma lista de missões, já em cache vinda da moldura
     const gerencia = c.pode('missoes.gerenciar');
     const linhas = r.missoes.map(m => [m.nome, m.localidade, m.estado, dataBR(m.dataInicio), dataBR(m.dataTerminoPrevista), m.responsavel,
       selo(m.status), [

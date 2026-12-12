@@ -89,6 +89,8 @@
       })), codigoMsg, el('h3', {}, 'Passo 2: dados da nova missão'), form, confirmar);
   }
 
+  API.pre('backup.listar', {});
+
   iniciarPagina('sistema.html', async c => {
     ctx = c;
     const partes = [el('h1', {}, 'Sistema')];

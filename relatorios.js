@@ -3,6 +3,8 @@
   const { $, el, campo, tabela, hojeISO, avisar, executar, iniciarPagina, carregarScript } = APP;
   const PARAMS = { EFETIVO_DISPONIVEL: ['data'], DISPENSAS_PERIODO: ['ini', 'fim', 'status', 'tdisp', 'canc'] };
 
+  API.pre('relatorios.listar', {});
+
   iniciarPagina('relatorios.html', async c => {
     const { relatorios } = await API.chamar('relatorios.listar');
     const sel = el('select', {}, relatorios.map(r => el('option', { value: r.tipo }, r.titulo)));
