@@ -5,7 +5,8 @@
   'use strict';
   const { $, el, tabela, dataBR, avisar, executar, iniciarPagina } = APP;
   const AUTO_ATUALIZAR_MS = 300000;      // 5 min
-  let filtro = '', ultimo = null;
+  let filtro = '', ultimo = null, assinatura = '';
+  const falerta = { grav: '', missao: '', tipo: '' };   // filtros da Central de alertas (só na tela)
   let pode = () => false;                // preenchido em iniciarPagina (mesma regra de permissão do menu)
 
   const num = v => Number(v || 0).toLocaleString('pt-BR');
@@ -108,6 +109,45 @@
     return el('div', { class: 'cmd-pilula ' + (cor || '') }, el('span', {}, titulo), el('strong', {}, valor), apoio ? el('span', {}, apoio) : '');
   }
 
+  // Central de alertas com filtros na tela (sobre os itens já carregados; não faz chamada ao servidor)
+  function montarAlertas(a) {
+    const itens = a.itens;
+    const missoes = [...new Set(itens.map(i => i.missao))];
+    const tipos = [...new Set(itens.map(i => i.origem))].filter(o => TIPO_ALERTA[o]);
+    if (falerta.missao && !missoes.includes(falerta.missao)) falerta.missao = '';
+    if (falerta.tipo && !tipos.includes(falerta.tipo)) falerta.tipo = '';
+    const corpo = el('div'), contagem = el('span', { class: 'cmd-contagem' });
+    const selects = [];
+    const seletor = (rotulo, chave, opcoes) => {
+      const s = el('select', { 'aria-label': rotulo }, el('option', { value: '' }, 'Todos'), opcoes.map(([v, t]) => el('option', { value: v }, t)));
+      s.value = falerta[chave];
+      s.addEventListener('change', () => { falerta[chave] = s.value; pintar(); });
+      selects.push([chave, s]);
+      return el('label', {}, rotulo, s);
+    };
+    const limpar = el('button', { type: 'button', class: 'secundario' }, 'Limpar filtros');
+    limpar.addEventListener('click', () => { selects.forEach(([k, s]) => { falerta[k] = ''; s.value = ''; }); pintar(); });
+    function pintar() {
+      const vis = itens.filter(i => (!falerta.grav || i.gravidade === falerta.grav) &&
+        (!falerta.missao || i.missao === falerta.missao) && (!falerta.tipo || i.origem === falerta.tipo));
+      contagem.textContent = vis.length === itens.length ? '' : 'Exibindo ' + vis.length + ' de ' + itens.length + ' itens listados.';
+      limpar.hidden = vis.length === itens.length && !falerta.grav && !falerta.missao && !falerta.tipo;
+      corpo.replaceChildren(vis.length
+        ? tabela(['Gravidade', 'Tipo', 'Missão', 'Assunto', 'Detalhe', 'Data / prazo', 'Atraso', 'Registro'],
+            vis.map(i => [el('span', { class: 'cmd-sev ' + i.gravidade.toLowerCase() }, i.gravidade === 'CRITICO' ? 'Crítico' : (i.gravidade === 'ALTO' ? 'Alto' : 'Médio')),
+              TIPO_ALERTA[i.origem] || '', i.missao, i.titulo, i.detalhe, dataBR(i.data), i.atraso ? i.atraso + ' dia(s)' : '', acessoAlerta(i)]), 'Nada exige atenção.')
+        : el('p', { class: 'cmd-vazio-filtro' }, 'Nenhum alerta com os filtros escolhidos.'));
+    }
+    const barra = el('div', { class: 'cmd-filtros' },
+      seletor('Gravidade', 'grav', [['CRITICO', 'Crítico'], ['ALTO', 'Alto'], ['MEDIO', 'Médio']]),
+      seletor('Missão', 'missao', missoes.map(m => [m, m])),
+      seletor('Tipo', 'tipo', tipos.map(o => [o, TIPO_ALERTA[o]])),
+      limpar, contagem);
+    pintar();
+    return el('div', {}, barra, corpo,
+      a.total > a.itens.length ? el('p', { class: 'cmd-nota' }, 'Mostrando os ' + a.itens.length + ' mais graves de ' + a.total + '. Abra a missão para ver o restante.') : '');
+  }
+
   // ---------- Tela ----------
   function desenhar(r) {
     const t = r.totais;
@@ -147,12 +187,7 @@
       el('div', { class: 'cmd-missoes' }, r.missoes.map(cartaoMissao)),
 
       el('h2', { class: 'cmd-secao' }, 'Central de alertas · exige atenção agora', el('small', {}, a.total + (a.total === 1 ? ' item' : ' itens'))),
-      a.itens.length
-        ? [tabela(['Gravidade', 'Tipo', 'Missão', 'Assunto', 'Detalhe', 'Data / prazo', 'Atraso', 'Registro'],
-            a.itens.map(i => [el('span', { class: 'cmd-sev ' + i.gravidade.toLowerCase() }, i.gravidade === 'CRITICO' ? 'Crítico' : (i.gravidade === 'ALTO' ? 'Alto' : 'Médio')),
-              TIPO_ALERTA[i.origem] || '', i.missao, i.titulo, i.detalhe, dataBR(i.data), i.atraso ? i.atraso + ' dia(s)' : '', acessoAlerta(i)]), 'Nada exige atenção.'),
-           a.total > a.itens.length ? el('p', { class: 'cmd-nota' }, 'Mostrando os ' + a.itens.length + ' mais graves de ' + a.total + '. Abra a missão para ver o restante.') : '']
-        : el('p', { class: 'cmd-vazio' }, 'Nada exige atenção agora.'),
+      a.itens.length ? montarAlertas(a) : el('p', { class: 'cmd-vazio' }, 'Nada exige atenção agora.'),
 
       el('h2', { class: 'cmd-secao' }, 'Próximos ' + r.janelaDias + ' dias'),
       el('div', { class: 'cmd-duas' },
@@ -171,9 +206,14 @@
         pilula('Contas bloqueadas', num(sis.usuarios.bloqueados), sis.usuarios.bloqueados ? 'Desbloqueie em Usuários.' : 'Nenhuma.', sis.usuarios.bloqueados ? 'atencao' : ''))].flat());
   }
 
-  async function carregar(fresco) {
-    ultimo = await API.chamar('comando.resumo', { idMissao: filtro, atualizar: !!fresco });
-    desenhar(ultimo);
+  // silencioso = atualização automática: só redesenha se os dados mudaram (e se a missão filtrada não mudou no meio do caminho)
+  async function carregar(fresco, silencioso) {
+    const alvo = filtro;
+    const r = await API.chamar('comando.resumo', { idMissao: alvo, atualizar: !!fresco });
+    const ass = JSON.stringify(r);
+    if (silencioso && (alvo !== filtro || (ultimo && ass === assinatura))) return;
+    assinatura = ass; ultimo = r;
+    desenhar(r);
   }
 
   iniciarPagina('comando.html', async c => {
@@ -194,6 +234,6 @@
       el('div', { id: 'cmd-corpo' }));
     await carregar(false);
     // Atualização automática silenciosa enquanto a aba estiver visível.
-    setInterval(() => { if (!document.hidden) carregar(false).catch(() => {}); }, AUTO_ATUALIZAR_MS);
+    setInterval(() => { if (!document.hidden) carregar(false, true).catch(() => {}); }, AUTO_ATUALIZAR_MS);
   }, { semMissao: true });
 })();

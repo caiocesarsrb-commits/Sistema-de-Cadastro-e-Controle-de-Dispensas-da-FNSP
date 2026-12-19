@@ -111,3 +111,11 @@
 
 /* ---------- Botão de acesso ao registro (Central de alertas) ---------- */
 #cmd-corpo table.tabela-cartao button.cmd-abrir { min-height: 30px; padding: 0 12px; font-size: .78rem; white-space: nowrap; }
+
+/* ---------- Filtros da Central de alertas ---------- */
+.cmd-filtros { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.cmd-filtros label { margin: 0; min-width: 170px; }
+.cmd-filtros button { min-height: 36px; }
+.cmd-contagem { align-self: center; color: var(--suave); font-size: .78rem; }
+.cmd-vazio-filtro { margin: 0; padding: 14px 16px; background: #fffdf6; border: 1px solid #eadfb8; border-radius: var(--raio); color: #8a5d0a; font-weight: 600; font-size: .9rem; }
+@media (max-width: 760px) { .cmd-filtros label { flex: 1 1 100%; } }
