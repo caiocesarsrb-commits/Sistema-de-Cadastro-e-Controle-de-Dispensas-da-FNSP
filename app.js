@@ -114,6 +114,7 @@
 
   // arquivo, rótulo, permissões (basta uma)
   const MENU = [
+    ['comando.html', 'Comando', 'comando.ver'],
     ['painel.html', 'Painel', 'dashboard.ver'],
     ['dispensas.html', 'Dispensas', 'dispensas.ver'],
     ['apresentacoes.html', 'Apresentações', 'dispensas.ver'],
@@ -129,7 +130,7 @@
 
   // Categoria de cada item do menu (só apresentação)
   const GRUPOS = {
-    'painel.html': 'Visão geral',
+    'comando.html': 'Visão geral', 'painel.html': 'Visão geral',
     'dispensas.html': 'Operação', 'apresentacoes.html': 'Operação', 'ordens.html': 'Operação', 'efetivo.html': 'Operação',
     'importacao.html': 'Operação', 'relatorios.html': 'Operação',
     'regras.html': 'Administração', 'missoes.html': 'Administração', 'usuarios.html': 'Administração', 'sistema.html': 'Administração'
