@@ -35,8 +35,8 @@
 .cmd-kpi.critico strong { color: #a32424; } .cmd-kpi.atencao strong { color: #8a5d0a; }
 
 /* ---------- Cartões das missões ---------- */
-.cmd-missoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-items: stretch; }
-.cmd-missao { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; background: #fff; border: 1px solid var(--borda); border-top: 4px solid #8d9a93; border-radius: var(--raio); box-shadow: var(--sombra); }
+.cmd-missoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; align-items: stretch; }
+.cmd-missao { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 640px; padding: 16px 18px; background: #fff; border: 1px solid var(--borda); border-top: 4px solid #8d9a93; border-radius: var(--raio); box-shadow: var(--sombra); }
 .cmd-missao.sem-normal { border-top-color: #26834b; } .cmd-missao.sem-atencao { border-top-color: #d49a28; }
 .cmd-missao.sem-critico { border-top-color: #bd3939; } .cmd-missao.sem-indisponivel { border-top-color: #9aa5a0; background: #f8f9f8; }
 .cmd-missao-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #edf1ee; }
