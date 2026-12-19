@@ -4,39 +4,50 @@
    Todas as classes começam com "cmd-": não afeta outras páginas.
    ========================================================= */
 
-#pagina { max-width: 1440px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+#pagina { max-width: none; margin: 0 auto; width: 100%; box-sizing: border-box; }
 
 /* ---------- Topo ---------- */
-.cmd-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
-.cmd-topo h1 { margin: 0 0 4px; }
+.cmd-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid var(--borda); }
+.cmd-topo h1 { margin: 0 0 4px; color: #14532d; }
 .cmd-sub { margin: 0; color: var(--suave); font-size: .88rem; }
 .cmd-controles { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-.cmd-controles label { margin: 0; min-width: 200px; }
+.cmd-controles label { margin: 0; min-width: 220px; }
 .cmd-atualizado { align-self: center; color: var(--tenue); font-size: .78rem; }
 
-/* ---------- Indicadores gerais ---------- */
-.cmd-secao { margin: 26px 0 12px; font-size: 1.08rem; color: #14301f; }
-.cmd-secao small { margin-left: 8px; color: var(--suave); font-size: .78rem; font-weight: 600; }
-.cmd-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.cmd-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: #fff; border: 1px solid var(--borda); border-top: 3px solid #8d9a93; border-radius: var(--raio); box-shadow: var(--sombra); }
-.cmd-kpi span { color: var(--suave); font-size: .76rem; font-weight: 700; letter-spacing: .02em; }
-.cmd-kpi strong { color: #14301f; font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.cmd-kpi small { color: var(--tenue); font-size: .76rem; }
-.cmd-kpi.ok { border-top-color: #26834b; } .cmd-kpi.atencao { border-top-color: #d49a28; }
-.cmd-kpi.critico { border-top-color: #bd3939; } .cmd-kpi.azul { border-top-color: #3b7bc0; }
+/* ---------- Títulos de seção ---------- */
+.cmd-secao { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; font-size: 1.05rem; color: #14301f; letter-spacing: .01em; }
+.cmd-secao::before { content: ""; width: 4px; height: 1.1em; border-radius: 2px; background: #14532d; }
+.cmd-secao small { margin-left: 4px; padding: 2px 10px; border-radius: 999px; background: #e7efe9; color: #14532d; font-size: .74rem; font-weight: 700; }
+
+/* ---------- Indicadores gerais (agrupados) ---------- */
+.cmd-grupos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.cmd-grupo { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); }
+.cmd-grupo-t { margin: 0; font-size: .72rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #14532d; }
+.cmd-grupo.atencao { background: #fffdf6; border-color: #eadfb8; }
+.cmd-grupo.atencao .cmd-grupo-t { color: #8a5d0a; }
+.cmd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; flex: 1; }
+.cmd-kpi { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: #f7f9f8; border: 1px solid #e6ece8; border-left: 4px solid #8d9a93; border-radius: 10px; }
+.cmd-kpi span { color: var(--suave); font-size: .74rem; font-weight: 700; letter-spacing: .02em; }
+.cmd-kpi strong { color: #14301f; font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cmd-kpi small { color: var(--tenue); font-size: .74rem; }
+.cmd-kpi.ok { border-left-color: #26834b; } .cmd-kpi.atencao { border-left-color: #d49a28; }
+.cmd-kpi.critico { border-left-color: #bd3939; } .cmd-kpi.azul { border-left-color: #14532d; }
 .cmd-kpi.critico strong { color: #a32424; } .cmd-kpi.atencao strong { color: #8a5d0a; }
 
 /* ---------- Cartões das missões ---------- */
-.cmd-missoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.cmd-missoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-items: stretch; }
 .cmd-missao { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; background: #fff; border: 1px solid var(--borda); border-top: 4px solid #8d9a93; border-radius: var(--raio); box-shadow: var(--sombra); }
 .cmd-missao.sem-normal { border-top-color: #26834b; } .cmd-missao.sem-atencao { border-top-color: #d49a28; }
 .cmd-missao.sem-critico { border-top-color: #bd3939; } .cmd-missao.sem-indisponivel { border-top-color: #9aa5a0; background: #f8f9f8; }
-.cmd-missao-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.cmd-missao-cab h3 { margin: 0; font-size: 1rem; line-height: 1.25; color: #17301f; overflow-wrap: anywhere; }
+.cmd-missao-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #edf1ee; }
+.cmd-missao-cab h3 { margin: 0; font-size: 1.02rem; line-height: 1.25; color: #14532d; overflow-wrap: anywhere; }
 .cmd-meta { margin: 2px 0 0; color: var(--suave); font-size: .78rem; }
 .cmd-sem { flex: none; padding: 3px 11px; border-radius: 999px; color: #fff; font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: #8d9a93; }
 .cmd-sem.normal { background: #26834b; } .cmd-sem.atencao { background: #b9811a; }
 .cmd-sem.critico { background: #bd3939; } .cmd-sem.indisponivel { background: #7d8a84; }
+
+.cmd-bloco { display: flex; flex-direction: column; gap: 9px; }
+.cmd-bloco-t { margin: 0; font-size: .64rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6f8a7a; }
 .cmd-minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cmd-mini { display: flex; flex-direction: column; padding: 8px 10px; background: #f5f8f6; border: 1px solid #e6ece8; border-radius: 9px; }
 .cmd-mini strong { color: #17301f; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
@@ -55,9 +66,10 @@
 .cmd-motivos li.critico { background: #fdf0f0; color: #7f1d1d; } .cmd-motivos li.critico::before { background: #bd3939; }
 .cmd-tudo-ok { margin: 0; padding: 6px 10px; background: #eef7f1; border-radius: 8px; color: #1d5a37; font-size: .8rem; font-weight: 600; }
 .cmd-aviso { margin: 0; color: var(--suave); font-size: .78rem; }
-.cmd-missao button { align-self: flex-start; margin-top: auto; min-height: 36px; font-size: .82rem; }
+.cmd-acesso { margin-top: auto; padding-top: 10px; border-top: 1px solid #edf1ee; }
+.cmd-acesso button { min-height: 36px; font-size: .82rem; }
 
-/* ---------- Exige atenção ---------- */
+/* ---------- Central de alertas ---------- */
 .cmd-sev { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: #8d9a93; white-space: nowrap; }
 .cmd-sev.critico { background: #bd3939; } .cmd-sev.alto { background: #d97a1c; } .cmd-sev.medio { background: #b9961a; }
 .cmd-vazio { margin: 0; padding: 14px 16px; background: #eef7f1; border: 1px solid #d3e6d9; border-radius: var(--raio); color: #1d5a37; font-weight: 600; font-size: .9rem; }
@@ -66,33 +78,36 @@
 /* ---------- Próximos dias ---------- */
 .cmd-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .cmd-caixa { min-width: 0; padding: 14px 16px 12px; background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); }
-.cmd-caixa h3 { margin: 0 0 8px; font-size: .92rem; color: #203c2c; }
+.cmd-caixa h3 { margin: 0 0 8px; font-size: .92rem; color: #14532d; }
 .cmd-lista { margin: 0; padding: 0; list-style: none; }
 .cmd-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #edf1ee; font-size: .84rem; }
 .cmd-lista li:first-child { border-top: 0; }
 .cmd-lista b { display: block; color: #17301f; overflow-wrap: anywhere; }
 .cmd-lista span { color: var(--suave); font-size: .76rem; overflow-wrap: anywhere; }
-.cmd-lista time { flex: none; color: #14532d; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cmd-lista time { flex: none; padding: 3px 9px; border-radius: 8px; background: #e7efe9; color: #14532d; font-weight: 800; font-variant-numeric: tabular-nums; }
 .cmd-lista-vazia { margin: 4px 0; color: var(--tenue); font-size: .84rem; }
 
 /* ---------- Sistema ---------- */
-.cmd-sistema { display: flex; gap: 12px; flex-wrap: wrap; }
-.cmd-pilula { display: flex; flex-direction: column; gap: 2px; min-width: 190px; padding: 11px 15px; background: #fff; border: 1px solid var(--borda); border-left: 4px solid #26834b; border-radius: var(--raio); box-shadow: var(--sombra); }
+.cmd-sistema { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.cmd-pilula { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 11px 15px; background: #fff; border: 1px solid var(--borda); border-left: 4px solid #26834b; border-radius: var(--raio); box-shadow: var(--sombra); }
 .cmd-pilula span { color: var(--suave); font-size: .72rem; font-weight: 700; }
 .cmd-pilula strong { color: #17301f; font-size: .96rem; }
 .cmd-pilula.atencao { border-left-color: #d49a28; } .cmd-pilula.critico { border-left-color: #bd3939; }
 
 /* ---------- Responsivo ---------- */
-@media (max-width: 1100px) { .cmd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1280px) { .cmd-grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cmd-grupo.atencao { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .cmd-grupos { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .cmd-duas { grid-template-columns: 1fr; }
   .cmd-missoes { grid-template-columns: 1fr; }
-  .cmd-kpi { padding: 12px; } .cmd-kpi strong { font-size: 1.5rem; }
+  .cmd-kpi { padding: 10px 12px; } .cmd-kpi strong { font-size: 1.5rem; }
   .cmd-controles { width: 100%; } .cmd-controles label { flex: 1 1 100%; }
   .cmd-controles button { flex: 1 1 auto; }
-  .cmd-pilula { flex: 1 1 100%; }
 }
 
-/* Tabela "Exige atenção": o texto quebra linha em vez de esticar a página */
+/* Tabela da Central de alertas: o texto quebra linha em vez de esticar a página */
 #cmd-corpo table.tabela-cartao td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 #cmd-corpo table.tabela-cartao th { white-space: nowrap; }
+
+/* ---------- Botão de acesso ao registro (Central de alertas) ---------- */
+#cmd-corpo table.tabela-cartao button.cmd-abrir { min-height: 30px; padding: 0 12px; font-size: .78rem; white-space: nowrap; }
