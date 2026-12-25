@@ -54,10 +54,35 @@
     await carregar();
   });
 
+  function excluir(u) {
+    const idEnvio = API.novoIdEnvio();
+    const texto = el('input', { autocomplete: 'off', placeholder: 'APAGAR' });
+    const ok = el('button', { type: 'button', class: 'perigo', disabled: true }, 'Excluir usuário');
+    const d = modal('Excluir · ' + u.nome, el('div', {},
+      el('p', { class: 'alerta' }, 'O usuário ' + u.nome + ' (CIM ' + u.cim + ') perde o acesso e sai da lista. ' +
+        'Os dados dele ficam guardados em "Usuários excluídos".'),
+      campo('Digite APAGAR para confirmar', texto)), ok);
+    texto.addEventListener('input', () => { ok.disabled = texto.value.trim().toUpperCase() !== 'APAGAR'; });
+    ok.addEventListener('click', () => executar(async () => {
+      await API.chamar('usuarios.excluir', { cim: u.cim, textoConfirmacao: texto.value.trim().toUpperCase() }, { escrita: true, idEnvio });
+      d.close(); avisar('Usuário excluído.');
+      await carregar();
+    }, ok));
+  }
+
+  const verExcluidos = () => executar(async () => {
+    const r = await API.chamar('usuarios.excluidos');
+    modal('Usuários excluídos', r.excluidos.length
+      ? el('div', { class: 'rolagem' }, tabela(['CIM', 'Nome', 'Perfil', 'Excluído em', 'Excluído por (CIM)'],
+          r.excluidos.map(x => [x.cim, x.nome, x.perfil, x.data, x.por])))
+      : el('p', {}, 'Nenhum usuário foi excluído.'));
+  });
+
   async function carregar() {
     const r = await API.chamar('usuarios.listar');
     catalogo = r.catalogo; perfis = r.perfis;
     const ger = ctx.pode('usuarios.gerenciar'), per = ctx.pode('usuarios.permissoes');
+    const admin = r.usuarios.some(u => u.cim === ctx.usuario.cim && u.perfil === 'ADMINISTRADOR');
     const linhas = r.usuarios.map(u => {
       const eu = u.cim === ctx.usuario.cim;
       return [u.cim, u.nome, u.perfil, [selo(u.ativo ? 'ATIVO' : 'INATIVO'), u.bloqueado ? ' BLOQUEADO' : '', u.trocarSenhaPendente ? ' · senha temporária' : ''],
@@ -73,7 +98,8 @@
             if (confirm('Gerar nova senha temporária para ' + u.nome + '? As sessões dele serão encerradas.')) acao('usuarios.redefinirSenha', { cim: u.cim }, 'Senha redefinida.');
           } }, 'Redefinir senha'),
           ger && u.bloqueado && el('button', { class: 'secundario', onclick: () => acao('usuarios.desbloquear', { cim: u.cim }, 'Desbloqueado.') }, 'Desbloquear'),
-          ger && el('button', { class: 'secundario', onclick: () => acao('usuarios.revogarSessoes', { cim: u.cim }, 'Sessões encerradas.') }, 'Encerrar sessões')]];
+          ger && el('button', { class: 'secundario', onclick: () => acao('usuarios.revogarSessoes', { cim: u.cim }, 'Sessões encerradas.') }, 'Encerrar sessões'),
+          admin && el('button', { class: 'perigo', onclick: () => excluir(u) }, 'Excluir')]];
     });
     $('#tabela').replaceChildren(tabela(['CIM', 'Nome', 'Perfil', 'Situação', 'Último acesso', 'Ações'], linhas));
   }
@@ -83,7 +109,8 @@
   iniciarPagina('usuarios.html', async c => {
     ctx = c;
     $('#pagina').replaceChildren(el('div', { class: 'cabecalho' }, el('h1', {}, 'Usuários'),
-      c.pode('usuarios.gerenciar') && el('button', { onclick: () => formulario(null) }, 'Novo usuário')), el('div', { id: 'tabela' }));
+      c.pode('usuarios.gerenciar') && el('button', { onclick: () => formulario(null) }, 'Novo usuário'),
+      el('button', { type: 'button', class: 'secundario', onclick: verExcluidos }, 'Usuários excluídos')), el('div', { id: 'tabela' }));
     await carregar();
   }, { semMissao: true });
 })();
