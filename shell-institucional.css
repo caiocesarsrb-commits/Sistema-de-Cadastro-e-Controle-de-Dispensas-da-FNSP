@@ -123,3 +123,37 @@ nav#lateral .menu-grupo:first-of-type { text-align: center; color: #F2C629; text
 
 /* Comando (painel consolidado) */
 nav#lateral a[href$="comando.html"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m12%2014%204-4%22/%3E%3Cpath%20d=%22M3.34%2019a10%2010%200%201%201%2017.32%200%22/%3E%3C/svg%3E"); }
+
+/* ===== Novo visual do menu lateral =====
+   Para voltar ao visual anterior, apague daqui até o fim do arquivo. */
+nav#lateral {
+  background: #0d1f15;
+  border-right: 2px solid rgba(242, 198, 41, .35);
+  padding-left: 14px; padding-right: 14px; gap: 2px;
+  scrollbar-width: thin; scrollbar-color: #2a4a37 transparent;
+}
+nav#lateral strong { border-bottom: 0; letter-spacing: .05em; white-space: nowrap; }
+
+/* Títulos dos grupos: à esquerda, com uma linha até a borda */
+nav#lateral .menu-grupo,
+nav#lateral .menu-grupo:first-of-type {
+  display: flex; align-items: center; gap: 10px; flex: none;
+  margin: 16px 0 6px; padding: 0 2px;
+  text-align: left; text-transform: uppercase;
+  font-size: .64rem; letter-spacing: .14em; color: #d9b43a;
+}
+nav#lateral .menu-grupo:first-of-type { margin-top: 2px; }
+nav#lateral .menu-grupo::after { content: ""; flex: 1; height: 1px; background: rgba(255, 255, 255, .1); }
+
+/* Itens */
+nav#lateral a { flex: none; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #d3e2d9; }
+nav#lateral a::before { opacity: 1; color: #7fae93; transition: color .15s ease; }
+nav#lateral a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+nav#lateral a:hover::before { color: #F2C629; }
+
+/* Página atual: botão dourado */
+nav#lateral a.atual, nav#lateral a[aria-current] {
+  background: #F2C629; color: #14241a; font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+}
+nav#lateral a.atual::before, nav#lateral a[aria-current]::before { color: #14241a; }
