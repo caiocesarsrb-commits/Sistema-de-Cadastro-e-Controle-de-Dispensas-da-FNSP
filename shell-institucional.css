@@ -147,9 +147,8 @@ nav#lateral .menu-grupo::after { content: ""; flex: 1; height: 1px; background: 
 
 /* Itens */
 nav#lateral a { flex: none; gap: 12px; padding: 9px 12px; border-radius: 10px; color: #d3e2d9; }
-nav#lateral a::before { opacity: 1; color: #7fae93; transition: color .15s ease; }
+nav#lateral a::before { opacity: 1; color: #F2C629; }
 nav#lateral a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
-nav#lateral a:hover::before { color: #F2C629; }
 
 /* Página atual: botão dourado */
 nav#lateral a.atual, nav#lateral a[aria-current] {
@@ -157,3 +156,9 @@ nav#lateral a.atual, nav#lateral a[aria-current] {
   box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
 }
 nav#lateral a.atual::before, nav#lateral a[aria-current]::before { color: #14241a; }
+
+/* Nome centralizado na altura do brasão, sem encolher em telas baixas */
+nav#lateral strong { flex: none; align-items: center; }
+@media (min-width: 901px) {
+  nav#lateral strong { padding-top: 0; align-items: center; }
+}
