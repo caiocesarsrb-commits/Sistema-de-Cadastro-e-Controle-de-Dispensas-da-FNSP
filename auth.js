@@ -48,6 +48,25 @@
   }
   document.querySelectorAll('input[type="password"]').forEach(adicionarOlho);
 
+  // ---------- Usuário: ajusta maiúsculas/minúsculas para o formato aceito ----------
+  // Testa o que foi digitado contra o "pattern" do próprio campo. A senha nunca é alterada.
+  function ajustarUsuario() {
+    const campo = entrar.cim;
+    const digitado = campo.value;
+    if (!campo.validity.patternMismatch) return;
+    const inicio = campo.selectionStart, fim = campo.selectionEnd;
+    const limpo = digitado.trim();
+    const aceito = [limpo, limpo.toLowerCase(), limpo.toUpperCase()].find(v => {
+      campo.value = v;
+      return campo.validity.valid;
+    });
+    campo.value = aceito === undefined ? digitado : aceito;
+    if (inicio !== null) campo.setSelectionRange(inicio, fim);   // mantém o cursor no lugar
+  }
+  ['input', 'change'].forEach(tipo => entrar.cim.addEventListener(tipo, ajustarUsuario));
+  // O clique (ou Enter) acontece antes da validação do navegador: cobre o preenchimento automático.
+  entrar.querySelector('button[type="submit"], button:not([type])').addEventListener('click', ajustarUsuario);
+
   // ---------- Fluxo de login ----------
   function mostrarTroca() { ocultarTodas(); entrar.hidden = true; trocar.hidden = false; }
   if (params.get('expirou')) avisar('Sessão expirada. Entre novamente.', 'erro');
