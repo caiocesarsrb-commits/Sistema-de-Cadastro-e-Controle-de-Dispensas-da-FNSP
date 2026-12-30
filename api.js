@@ -9,7 +9,7 @@
   const sessao = {
     get token() { return guardado.ler('fnsp_token'); }, set token(v) { guardado.gravar('fnsp_token', v); },
     get missao() { return guardado.ler('fnsp_missao'); }, set missao(v) { guardado.gravar('fnsp_missao', v); },
-    limpar() { this.token = ''; this.missao = ''; }
+    limpar() { this.token = ''; this.missao = ''; limparCache(); }
   };
 
   function novoIdEnvio() {

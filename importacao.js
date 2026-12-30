@@ -6,7 +6,7 @@
   // Excel 97-2003 (.xls): lido com SheetJS (xlsx.full.min.js). Datas viram dd/mm/aaaa
   // e demais células usam o texto exibido no Excel (preserva zeros à esquerda).
   function lerXls(buffer, nome) {
-    const wb = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+    const wb = XLSX.read(new Uint8Array(buffer), { type: 'array', cellNF: true });   // cellNF: necessário para reconhecer datas
     const aba = wb.Sheets[wb.SheetNames[0]];
     if (!aba || !aba['!ref']) throw new Error('A planilha está vazia.');
     const r = XLSX.utils.decode_range(aba['!ref']);
